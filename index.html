@@ -6,20 +6,95 @@
 .bottom{position:fixed;bottom:0;left:0;right:0;background:#ffffff;border-top:2px solid #dce9e1;z-index:9999;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 2px 10px;box-shadow:0 -3px 12px rgba(0,0,0,0.12);pointer-events:auto}
 .bottom button{border:0;background:transparent;padding:6px 2px;font-size:12px;cursor:pointer;pointer-events:auto;-webkit-user-select:none;user-select:none;touch-action:manipulation;font-weight:bold}
 .bottom button.active{background:#e7f4ec;color:#176b45;border-radius:8px}.badge{display:inline-block;padding:3px 7px;border-radius:15px;background:#e7f4ec;font-size:11px}.badge-direct{background:#fef3c7;color:#92400e}.badge-purchased{background:#e0f2fe;color:#0369a1}.alert{border-left:4px solid #ef4444;background:#fff5f5}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:6px}.gallery-thumb{width:100%;height:95px;object-fit:cover;border-radius:8px;border:1px solid #dce9e1}@media(max-width:520px){.row{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.tabs{grid-template-columns:1fr 1fr 1fr}}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:999999;display:flex;align-items:center;justify-content:center;padding:12px}
+.modal-card{background:#fff;border-radius:16px;max-width:600px;width:100%;max-height:85vh;overflow-y:auto;padding:18px;box-shadow:0 10px 25px rgba(0,0,0,0.3)}
 </style><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script></head><body>
 <header><button class="menu" onclick="drawer(true)">☰</button><h1>🌱 Himalyan Hydrogreens</h1><div id="roleBadge" class="role">Not logged in</div></header><div id="shade" class="shade" onclick="drawer(false)"></div><aside id="drawer" class="drawer"><div class="section">Farm Management</div><button onclick="go('dashboard')">🏠 Dashboard</button><button onclick="go('nursery')">🌱 Nursery</button><button onclick="go('field')">🌾 Open Field</button><button onclick="go('hydro')">💧 Hydroponic</button><button onclick="go('labour')">👷 Labour</button><button onclick="go('stock')">📦 Stock</button><button onclick="go('water')">🚰 Water</button><button onclick="go('harvest')">⚖️ Harvest Report</button><button class="owner-only" onclick="go('finance')">💰 Income & Expenses</button><button onclick="go('disease')">🩺 Disease Protection</button><button onclick="go('gallery')">🖼️ Crop Gallery</button><button onclick="go('reports')">📊 Reports</button><button onclick="go('settings')">⚙️ Settings</button><button class="install-btn" onclick="triggerInstallApp()">📲 Install Mobile App</button><button onclick="logout()">🚪 Logout</button></aside>
 <main>
 <section id="login" class="panel active"><div class="section">Farm Access</div><div class="card"><div class="form"><select id="loginRole"><option value="supervisor">Supervisor</option><option value="owner">Owner</option></select><input id="loginPin" type="password" inputmode="numeric" placeholder="Owner PIN (owner only)"><button class="primary" onclick="login()">Open App</button></div></div><div class="card" style="text-align:center"><button class="install-btn" style="width:100%" onclick="triggerInstallApp()">📲 Install App on Phone Home Screen</button></div></section>
-<section id="dashboard" class="panel"><button class="back" onclick="go('login')">← Back</button><div class="card"><h2>Farm Dashboard</h2><p class="muted">Owner and Supervisor both have dashboard access. Click any box to view details.</p></div><div id="diseaseAlert"></div><div class="grid"><div class="kpi kpi-emerald" onclick="go('field')">Available Plants<b id="dAvail">0</b></div><div class="kpi kpi-amber" onclick="go('harvest')">Expected Harvest<b id="dExpected">0 kg</b></div><div class="kpi kpi-cyan" onclick="go('field')">Mature Plants<b id="dMature">0</b></div><div class="kpi kpi-teal" onclick="go('harvest')">This Month Harvested<b id="dHarvest">0 kg</b></div><div class="kpi kpi-purple" onclick="go('nursery')">Nursery Stock<b id="dNursery">0</b></div><div class="kpi kpi-rose" onclick="go('nursery')">Ready 30+ Days<b id="dReady">0</b></div></div><div class="section">Today's Manpower — Site Wise</div><div id="dManpower" class="card" onclick="go('labour')"></div><div class="section">Today's Nursery Activities & Seedlings (Site Wise)</div><div id="dNurAct" class="card" onclick="go('nursery')"></div><div class="section">Today's Open Field Activities (Site Wise)</div><div id="dFieldAct" class="card" onclick="go('field')"></div><div class="section">Today's Hydroponic Activities (Site Wise)</div><div id="dHydroAct" class="card" onclick="go('hydro')"></div><div class="section">Expected Harvest Breakdown (Site Wise)</div><div id="dBreakdown" class="card"></div><div class="section">Recent Photos (Last 7 Days)</div><div id="dGalleryPreview" class="card"></div></section>
+<section id="dashboard" class="panel"><button class="back" onclick="go('login')">← Back</button><div class="card"><h2>Farm Dashboard</h2><p class="muted">Click any KPI box to view details. Direct Sown Crops have a separate ledger.</p></div><div id="diseaseAlert"></div>
+<div class="grid">
+  <div class="kpi kpi-emerald" onclick="go('field')">Transplanted Plants<b id="dAvail">0</b></div>
+  <div class="kpi kpi-amber" onclick="openDirectSownModal()">🌾 Direct Sown Crops<b id="dDirectCount">0 Batches</b><span class="muted" style="font-size:11px">Click for Yield & Days</span></div>
+  <div class="kpi kpi-cyan" onclick="go('field')">Mature Plants<b id="dMature">0</b></div>
+  <div class="kpi kpi-teal" onclick="go('harvest')">This Month Harvested<b id="dHarvest">0 kg</b></div>
+  <div class="kpi kpi-purple" onclick="go('nursery')">Nursery Stock<b id="dNursery">0</b></div>
+  <div class="kpi kpi-rose" onclick="go('harvest')">Total Est. Harvest<b id="dExpected">0 kg</b></div>
+</div>
+<div class="section">Today's Manpower — Site Wise</div><div id="dManpower" class="card" onclick="go('labour')"></div><div class="section">Today's Nursery Activities & Seedlings (Site Wise)</div><div id="dNurAct" class="card" onclick="go('nursery')"></div><div class="section">Today's Open Field Activities (Site Wise)</div><div id="dFieldAct" class="card" onclick="go('field')"></div><div class="section">Today's Hydroponic Activities (Site Wise)</div><div id="dHydroAct" class="card" onclick="go('hydro')"></div><div class="section">Expected Harvest Breakdown (Site Wise)</div><div id="dBreakdown" class="card"></div><div class="section">Recent Photos (Last 7 Days)</div><div id="dGalleryPreview" class="card"></div></section>
 <section id="nursery" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🌱 Nursery</div><div class="tabs"><button id="ntSeed" class="active" onclick="nurTab('seed')">Seedling</button><button id="ntMort" onclick="nurTab('mort')">Plants / Mortality</button><button id="ntAct" onclick="nurTab('act')">Daily Activity</button></div>
-<div id="nurSeed" class="card"><div class="notice">Seedling batch is entered once. The same batch is used for mortality update. Same-day editing is allowed until mortality is locked. Direct seeding crops like Lahsun or Matar can be logged directly in Open Field / Hydroponic.</div><div class="form"><input id="nDate" type="date"><select id="nCrop" onchange="updateVarieties('nVar',this.value)"></select><select id="nVar"></select><input id="nBrand" placeholder="Seed brand (optional)"><input id="nSite" placeholder="Site (optional / supervisor site)"><input id="nQty" type="number" min="1" placeholder="Seedling quantity"><button class="primary" onclick="saveSeed()">Save Seedling</button></div><div class="actions" style="margin:10px 0"><button onclick="downloadNurseryLifecycleReport()">Download Full Nursery Report (CSV)</button></div><div class="section">Seedling Batches (Up to 45 Days Old)</div><div id="seedList"></div></div>
+<div id="nurSeed" class="card"><div class="notice">Seedling batch is entered once. The same batch is used for mortality update. Direct seeding crops like Lahsun or Matar can be logged directly in Open Field / Hydroponic.</div><div class="form"><input id="nDate" type="date"><select id="nCrop" onchange="updateVarieties('nVar',this.value)"></select><select id="nVar"></select><input id="nBrand" placeholder="Seed brand (optional)"><input id="nSite" placeholder="Site (optional / supervisor site)"><input id="nQty" type="number" min="1" placeholder="Seedling quantity"><button class="primary" onclick="saveSeed()">Save Seedling</button></div><div class="actions" style="margin:10px 0"><button onclick="downloadNurseryLifecycleReport()">Download Full Nursery Report (CSV)</button></div><div class="section">Seedling Batches (Up to 45 Days Old)</div><div id="seedList"></div></div>
 <div id="nurMort" class="card hidden"><div class="notice">Select pending batch to enter mortality. Once saved, it will lock and clear from pending list.</div><div class="section">Pending Seedling Batches for Mortality</div><div id="mortBatches" class="list"></div><div id="mortForm" class="card hidden" style="border:2px solid #176b45;margin-top:10px"><div class="section" style="margin-top:0">Update Mortality for Selected Batch</div><div class="form"><input id="mSeedId" type="hidden"><input id="mBatchInfo" disabled style="font-weight:bold;background:#eef8f2"><input id="mSeedQty" disabled><input id="mDate" type="date"><input id="mMort" type="number" min="0" placeholder="Enter Mortality Quantity"><select id="mReason"><option>Natural mortality</option><option>Disease</option><option>Weak seedlings</option><option>Transplant damage</option><option>Other</option></select><input id="mHealthy" disabled placeholder="Healthy Plants"><div class="actions"><button class="primary" onclick="saveMortality()">Save & Lock Batch</button><button onclick="cancelMortForm()">Cancel</button></div></div></div><div class="section" style="margin-top:16px">Available Nursery Stock</div><div id="nurStockTable"></div></div>
 <div id="nurAct" class="card hidden"><div class="form"><input id="naDate" type="date"><input id="naSite" placeholder="Site"><select id="naType"><option>Spray</option><option>Drenching</option><option>Irrigation</option><option>Other</option></select><textarea id="naNote" placeholder="Details"></textarea><button class="primary" onclick="saveObj('nurseryActivities',{date:v('naDate'),site:v('naSite'),activity:v('naType'),details:v('naNote')},'Nursery activity saved')">Save Activity</button></div><div class="actions"><button onclick="downloadCSV('nurseryActivities')">Download Daily/Monthly CSV</button></div><div id="nurActList" class="list"></div></div></section>
 <section id="field" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🌾 Open Field</div><div class="tabs"><button id="ft1" class="active" onclick="fieldTab('t')">Transplant / Sowing</button><button id="ft2" onclick="fieldTab('h')">Harvest</button><button id="ft3" onclick="fieldTab('a')">Daily Activities</button></div>
-<div id="fieldT" class="card"><div class="form"><select id="fTMethod" onchange="fieldMethodChange()"><option value="nursery">From Farm Nursery (Shift)</option><option value="direct">Direct Seeding (Lahsun, Matar, Mooli, Rocket, etc.)</option><option value="purchased">Purchased Paudh (Direct Transplant)</option></select><input id="fTDate" type="date"><input id="fTSite" placeholder="Site"><input id="fTField" placeholder="Field / Bed Number"><select id="fTCrop" onchange="updateVarieties('fTVar',this.value)"></select><select id="fTVar"></select><input id="fTQty" type="number" min="1" placeholder="Plant Count / Seed Quantity"><input id="fTVendor" class="hidden" placeholder="Vendor / Paudh Source & Rate (optional)"><button class="primary" onclick="saveFieldT()">Save Transplant / Sowing</button></div></div>
-<div id="fieldH" class="card hidden"><div class="form"><input id="fHDate" type="date"><input id="fHSite" placeholder="Site"><input id="fHField" placeholder="Field"><select id="fHCrop" onchange="updateVarieties('fHVar',this.value)"></select><select id="fHVar"></select><input id="fHQty" type="number" min="1" placeholder="Plants harvested"><input id="fHKg" type="number" step=".01" placeholder="Actual kg (optional)"><button class="primary" onclick="saveFieldH()">Save Harvest</button></div></div><div id="fieldA" class="card hidden"><div class="form"><input id="faDate" type="date"><input id="faSite" placeholder="Site"><input id="faField" placeholder="Field"><select id="faType" onchange="fieldActivityTypeChange()"><option>Fertigation</option><option>Irrigation</option><option>Pest Activity</option><option>Others</option></select><div id="faFertFields" class="form"><select id="faFert1"></select><select id="faFert2"></select><select id="faFert3"></select><input id="faFertTime" type="number" placeholder="Fertigation time (minutes)"><input id="faWaterUsed" type="number" step=".1" placeholder="Water used (litres) - optional"><textarea id="faFertDetails" placeholder="Fertigation details"></textarea></div><div id="faIrrFields" class="form hidden"><input id="faIrrTime" type="number" placeholder="Irrigation time (minutes)"><input id="faIrrWater" type="number" step=".1" placeholder="Water consumed (litres)"></div><div id="faPestFields" class="form hidden"><select id="faPestCategory"><option>Fungicide</option><option>Insecticide</option><option>Biostimulant</option><option>Fertilizer</option><option>Mix Application</option><option>Others</option></select><div class="row"><input id="faPestP1" placeholder="Product 1"><input id="faPestD1" placeholder="Dose 1"></div><div class="row"><input id="faPestP2" placeholder="Product 2"><input id="faPestD2" placeholder="Dose 2"></div><div class="row"><input id="faPestP3" placeholder="Product 3"><input id="faPestD3" placeholder="Dose 3"></div><div class="row"><input id="faPestP4" placeholder="Product 4"><input id="faPestD4" placeholder="Dose 4"></div><input id="faPestWater" type="number" step=".1" placeholder="Water used (litres)"><textarea id="faPestDetails" placeholder="Details of application"></textarea></div><div id="faOtherFields" class="form hidden"><textarea id="faOtherNote" placeholder="Activity details"></textarea></div><button class="primary" onclick="saveFieldActivityNew()">Save Activity</button></div></div><div class="actions"><button onclick="downloadCSV('fieldTransplants')">Transplant CSV</button><button onclick="downloadCSV('fieldHarvests')">Harvest CSV</button><button onclick="downloadCSV('fieldActivities')">Activities CSV</button></div><div class="section">Recent / Today's Records</div><div id="fieldList" class="list"></div></section>
+<div id="fieldT" class="card"><div class="form">
+  <select id="fTMethod" onchange="fieldMethodChange()">
+    <option value="nursery">From Farm Nursery (Shift)</option>
+    <option value="direct">Direct Seeding (Lahsun, Matar, Mooli, Rocket, etc.)</option>
+    <option value="purchased">Purchased Paudh (Direct Transplant)</option>
+  </select>
+  <input id="fTDate" type="date">
+  <input id="fTSite" placeholder="Site">
+  <input id="fTField" placeholder="Field / Bed Number">
+  <select id="fTCrop" onchange="updateVarieties('fTVar',this.value); autoDetectUnit('fT');"></select>
+  <select id="fTVar"></select>
+  
+  <div id="fTUnitRow" class="row hidden">
+    <div>
+      <label class="muted" style="display:block;margin-bottom:3px">Entry Unit Mode:</label>
+      <select id="fTUnitMode" onchange="unitModeChange('fT')">
+        <option value="weight">Seed Weight (kg / grams)</option>
+        <option value="count">Seed Count (Total Seeds)</option>
+      </select>
+    </div>
+    <div>
+      <label class="muted" style="display:block;margin-bottom:3px">Quantity Value:</label>
+      <input id="fTQty" type="number" step=".01" min="0.01" placeholder="Enter Weight in kg">
+    </div>
+  </div>
+  
+  <div id="fTStandardQtyDiv">
+    <input id="fTStandardQty" type="number" min="1" placeholder="Plant Count">
+  </div>
+  
+  <input id="fTVendor" class="hidden" placeholder="Vendor / Paudh Source & Rate (optional)">
+  <button class="primary" onclick="saveFieldT()">Save Transplant / Sowing</button>
+</div></div>
+<div id="fieldH" class="card hidden"><div class="form"><input id="fHDate" type="date"><input id="fHSite" placeholder="Site"><input id="fHField" placeholder="Field"><select id="fHCrop" onchange="updateVarieties('fHVar',this.value)"></select><select id="fHVar"></select><input id="fHQty" type="number" min="1" placeholder="Plants / Units harvested"><input id="fHKg" type="number" step=".01" placeholder="Actual kg (required for weight crops)"><button class="primary" onclick="saveFieldH()">Save Harvest</button></div></div><div id="fieldA" class="card hidden"><div class="form"><input id="faDate" type="date"><input id="faSite" placeholder="Site"><input id="faField" placeholder="Field"><select id="faType" onchange="fieldActivityTypeChange()"><option>Fertigation</option><option>Irrigation</option><option>Pest Activity</option><option>Others</option></select><div id="faFertFields" class="form"><select id="faFert1"></select><select id="faFert2"></select><select id="faFert3"></select><input id="faFertTime" type="number" placeholder="Fertigation time (minutes)"><input id="faWaterUsed" type="number" step=".1" placeholder="Water used (litres) - optional"><textarea id="faFertDetails" placeholder="Fertigation details"></textarea></div><div id="faIrrFields" class="form hidden"><input id="faIrrTime" type="number" placeholder="Irrigation time (minutes)"><input id="faIrrWater" type="number" step=".1" placeholder="Water consumed (litres)"></div><div id="faPestFields" class="form hidden"><select id="faPestCategory"><option>Fungicide</option><option>Insecticide</option><option>Biostimulant</option><option>Fertilizer</option><option>Mix Application</option><option>Others</option></select><div class="row"><input id="faPestP1" placeholder="Product 1"><input id="faPestD1" placeholder="Dose 1"></div><div class="row"><input id="faPestP2" placeholder="Product 2"><input id="faPestD2" placeholder="Dose 2"></div><div class="row"><input id="faPestP3" placeholder="Product 3"><input id="faPestD3" placeholder="Dose 3"></div><div class="row"><input id="faPestP4" placeholder="Product 4"><input id="faPestD4" placeholder="Dose 4"></div><input id="faPestWater" type="number" step=".1" placeholder="Water used (litres)"><textarea id="faPestDetails" placeholder="Details of application"></textarea></div><div id="faOtherFields" class="form hidden"><textarea id="faOtherNote" placeholder="Activity details"></textarea></div><button class="primary" onclick="saveFieldActivityNew()">Save Activity</button></div></div><div class="actions"><button onclick="downloadCSV('fieldTransplants')">Transplant CSV</button><button onclick="downloadCSV('fieldHarvests')">Harvest CSV</button><button onclick="downloadCSV('fieldActivities')">Activities CSV</button></div><div class="section">Recent / Today's Records</div><div id="fieldList" class="list"></div></section>
 <section id="hydro" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">💧 Hydroponic</div><div class="tabs"><button id="ht1" class="active" onclick="hydroTab('t')">Transplant / Sowing</button><button id="ht2" onclick="hydroTab('h')">Harvest</button><button id="ht3" onclick="hydroTab('a')">Daily Activities</button></div>
-<div id="hydroT" class="card"><div class="form"><select id="hTMethod" onchange="hydroMethodChange()"><option value="nursery">From Farm Nursery (Shift)</option><option value="purchased">Purchased Paudh (Direct Transplant)</option><option value="direct">Direct Seeding (Rocket, Coltivata, etc.)</option></select><input id="hTDate" type="date"><input id="hTSite" placeholder="Site"><select id="hTTunnel"></select><select id="hTCrop" onchange="updateVarieties('hTVar',this.value)"></select><select id="hTVar"></select><input id="hTQty" type="number" min="1" placeholder="Plants count"><input id="hTVendor" class="hidden" placeholder="Vendor / Paudh Source & Rate (optional)"><button class="primary" onclick="saveHydroT()">Save Transplant</button></div><div class="section" style="margin-top:16px">Transplanted Crops (Hydroponic)</div><div id="hydroTransplantTable"></div></div>
+<div id="hydroT" class="card"><div class="form">
+  <select id="hTMethod" onchange="hydroMethodChange()">
+    <option value="nursery">From Farm Nursery (Shift)</option>
+    <option value="purchased">Purchased Paudh (Direct Transplant)</option>
+    <option value="direct">Direct Seeding (Rocket, Coltivata, etc.)</option>
+  </select>
+  <input id="hTDate" type="date">
+  <input id="hTSite" placeholder="Site">
+  <select id="hTTunnel"></select>
+  <select id="hTCrop" onchange="updateVarieties('hTVar',this.value); autoDetectUnit('hT');"></select>
+  <select id="hTVar"></select>
+  
+  <div id="hTUnitRow" class="row hidden">
+    <div>
+      <label class="muted" style="display:block;margin-bottom:3px">Entry Unit Mode:</label>
+      <select id="hTUnitMode" onchange="unitModeChange('hT')">
+        <option value="weight">Seed Weight (kg / grams)</option>
+        <option value="count">Seed Count (Total Seeds)</option>
+      </select>
+    </div>
+    <div>
+      <label class="muted" style="display:block;margin-bottom:3px">Quantity Value:</label>
+      <input id="hTQty" type="number" step=".01" min="0.01" placeholder="Enter Weight in kg">
+    </div>
+  </div>
+
+  <div id="hTStandardQtyDiv">
+    <input id="hTStandardQty" type="number" min="1" placeholder="Plants Count">
+  </div>
+
+  <input id="hTVendor" class="hidden" placeholder="Vendor / Paudh Source & Rate (optional)">
+  <button class="primary" onclick="saveHydroT()">Save Transplant</button>
+</div><div class="section" style="margin-top:16px">Transplanted Crops (Hydroponic)</div><div id="hydroTransplantTable"></div></div>
 <div id="hydroH" class="card hidden"><div class="form"><input id="hHDate" type="date"><input id="hHSite" placeholder="Site"><select id="hHTunnel"></select><select id="hHCrop" onchange="updateVarieties('hHVar',this.value)"></select><select id="hHVar"></select><input id="hHQty" type="number" min="1" placeholder="Plants harvested"><input id="hHKg" type="number" step=".01" placeholder="Actual kg (optional)"><button class="primary" onclick="saveHydroH()">Save Harvest</button></div><div class="section" style="margin-top:16px">This Month's Harvest Records</div><div id="hydroHarvestTable"></div></div>
 <div id="hydroA" class="card hidden"><div class="form"><input id="haDate" type="date"><input id="haSite" placeholder="Site"><input id="haSection" placeholder="Tunnel / section"><select id="haType" onchange="hydroActivityTypeChange()"><option>Fertigation</option><option>Irrigation</option><option>Pest Activity</option><option>Nutrition Management</option><option>Others</option></select><div id="haNutFields" class="form hidden"><div class="row"><input id="haNutTds" type="number" placeholder="TDS (ppm)"><input id="haNutPh" type="number" step=".01" placeholder="pH"></div><div class="row"><input id="haNutEc" type="number" step=".01" placeholder="EC (mS/cm)"><input id="haNutPhos" type="number" step=".1" placeholder="Phosphoric acid (ml)"></div><div class="row"><input id="haNutPerox" type="number" step=".1" placeholder="Hydrogen Peroxide (ml)"><input id="haNutWater" type="number" step=".1" placeholder="Water level (litres)"></div><div class="row"><input id="haNutSolA" type="number" step=".1" placeholder="Stock Sol A (ml)"><input id="haNutSolB" type="number" step=".1" placeholder="Stock Sol B (ml)"></div></div><textarea id="haNote" placeholder="Details, fertilizer/dose/time or nutrition notes"></textarea><button class="primary" onclick="saveHydroActivityNew()">Save Activity</button></div></div><div class="actions"><button onclick="downloadCSV('hydroTransplants')">Transplant CSV</button><button onclick="downloadCSV('hydroHarvests')">Harvest CSV</button><button onclick="downloadCSV('hydroActivities')">Activities CSV</button></div><div id="hydroList" class="list"></div></section>
 <section id="labour" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">👷 Labour</div><div class="tabs" style="grid-template-columns:repeat(3,1fr)"><button id="lt1" class="active" onclick="labTab('att')">Attendance</button><button id="ltPay" onclick="labTab('pay')">Payments</button><button id="lt2" onclick="labTab('data')">Labour Data</button></div>
@@ -40,11 +115,24 @@
 <div class="card"><h3>💾 Local Backup</h3><div class="actions"><button onclick="exportBackup()">Export Backup</button><label><button onclick="document.getElementById('backupFile').click()">Import Backup</button></label><input id="backupFile" class="hidden" type="file" accept="application/json" onchange="importBackup(this.files[0])"><button onclick="downloadAll()">Download All CSV</button></div></div>
 <div class="card owner-only" style="border: 2px solid #ef4444; background:#fff8f8">
   <h3 style="color:#b91c1c;margin-top:0">⚠️ Owner: Backup & Delete Past / Trial Data</h3>
-  <p class="muted" style="color:#7f1d1d">Naya season shuru karne ya purani trial entries delete karne ke liye yahan se action lein. Galti se data loss na ho, isliye <b>pehle automatically pura database download hoga</b>, uske baad hi delete enable hoga.</p>
+  <p class="muted" style="color:#7f1d1d">Naya season shuru karne ya purani trial entries delete karne ke liye yahan se action lein. <b>Pehle automatically pura database download hoga</b>, uske baad hi delete enable hoga.</p>
   <button class="danger" style="width:100%;padding:12px;font-weight:bold" onclick="ownerBackupAndPurgeAll()">📥 Auto Backup & Purge Trial Data</button>
 </div>
 </section>
 </main>
+
+<!-- MODAL: DIRECT SOWN CROPS DETAILED BREAKDOWN -->
+<div id="directSownModal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0;color:#176b45">🌾 Direct Sown Crops — Detailed Ledger</h3>
+      <button onclick="closeDirectSownModal()" style="padding:4px 8px;border-radius:50%">✕</button>
+    </div>
+    <p class="muted" style="margin-top:0">Lahsun, Matar, Mooli, Rocket, Beans etc. Standing days & expected yield.</p>
+    <div id="directSownModalContent" class="table-container"></div>
+  </div>
+</div>
+
 <nav id="bottom" class="bottom hidden">
   <button type="button" onclick="go('nursery')">🌱<br>Nursery</button>
   <button type="button" onclick="go('field')">🌾<br>My Crops</button>
@@ -52,6 +140,7 @@
   <button type="button" onclick="go('labour')">👷<br>Labour</button>
   <button type="button" onclick="go('stock')">📦<br>Stock</button>
 </nav><div id="toast" class="toast"></div>
+
 <script>
 'use strict';
 const KEY='HHG_V19_DB';const ROLEKEY='HHG_V19_ROLE';
@@ -76,6 +165,18 @@ const CROPS=[
   'Coriander (Dhaniya)',
   'Cucumber',
   'Other'
+];
+
+const DIRECT_SEEDING_CROPS=[
+  'Garlic (Lahsun)',
+  'Garden Peas (Matar)',
+  'Wild Rocket',
+  'Coltivata (Arugula)',
+  'Pole Beans',
+  'Radish (Mooli)',
+  'Carrot (Gajar)',
+  'Spinach (Palak)',
+  'Coriander (Dhaniya)'
 ];
 
 const VARS={
@@ -320,23 +421,107 @@ function editSeed(idv){const b=db.nursery.find(x=>x.id===idv);if(!b||b.locked)re
 
 function findBatch(vr,qty){for(const b of db.nursery){if(b.variety!==vr)continue;const m=db.nurseryMortality.find(x=>x.seedlingId===b.id);if(!m||Math.floor((new Date(today())-new Date(b.date))/86400000)<30)continue;const used=db.fieldTransplants.filter(x=>x.nurseryBatchId===b.id).reduce((a,x)=>a+x.plants,0)+db.hydroTransplants.filter(x=>x.nurseryBatchId===b.id).reduce((a,x)=>a+x.plants,0);if(m.healthy-used>=qty)return b}return null}
 
-// SOWING METHOD TOGGLES
+/* UNIT SELECTION LOGIC */
 function fieldMethodChange(){
   const m=v('fTMethod');
   const vBox=document.getElementById('fTVendor');
   vBox.classList.toggle('hidden', m!=='purchased');
-  document.getElementById('fTQty').placeholder = (m==='direct')?'Seed Quantity / Weight (kg or count)':'Plants Count';
+  const isDirect = (m==='direct');
+  document.getElementById('fTUnitRow').classList.toggle('hidden', !isDirect);
+  document.getElementById('fTStandardQtyDiv').classList.toggle('hidden', isDirect);
+  autoDetectUnit('fT');
 }
 
 function hydroMethodChange(){
   const m=v('hTMethod');
   const vBox=document.getElementById('hTVendor');
   vBox.classList.toggle('hidden', m!=='purchased');
+  const isDirect = (m==='direct');
+  document.getElementById('hTUnitRow').classList.toggle('hidden', !isDirect);
+  document.getElementById('hTStandardQtyDiv').classList.toggle('hidden', isDirect);
+  autoDetectUnit('hT');
+}
+
+function autoDetectUnit(prefix){
+  const crop = v(prefix+'Crop');
+  const method = v(prefix+'Method');
+  if(method!=='direct') return;
+  const modeSel = document.getElementById(prefix+'UnitMode');
+  if(crop==='Garlic (Lahsun)' || crop==='Garden Peas (Matar)'){
+    modeSel.value = 'weight';
+  }
+  unitModeChange(prefix);
+}
+
+function unitModeChange(prefix){
+  const mode = v(prefix+'UnitMode');
+  const inp = document.getElementById(prefix+'Qty');
+  if(mode==='weight'){
+    inp.placeholder = 'Seed Weight (e.g. 50 kg or 2.5 kg)';
+  } else {
+    inp.placeholder = 'Seed Count (Numbers, e.g. 1500 seeds)';
+  }
+}
+
+// CROP HARVEST FORMULA LOGIC
+function calculateCropHarvest(crop, qty, unitMode){
+  let ratio = 1;
+  let maturityDays = 60;
+  let unit = 'kg';
+
+  if(crop.includes('Garlic')){
+    maturityDays = 150;
+    // 1 kg seed cloves yields approx 6 kg garlic heads
+    ratio = (unitMode==='weight') ? 6.0 : 0.04;
+  } else if(crop.includes('Peas')){
+    maturityDays = 70;
+    // 1 kg seed yields approx 10 kg green pods
+    ratio = (unitMode==='weight') ? 10.0 : 0.05;
+  } else if(crop.includes('Rocket') || crop.includes('Arugula') || crop.includes('Coltivata')){
+    maturityDays = 35;
+    // Multi-cut leafy greens
+    ratio = (unitMode==='weight') ? 8.0 : 0.03;
+  } else if(crop.includes('Mooli') || crop.includes('Radish')){
+    maturityDays = 45;
+    // Hybrid mooli approx 250g per seed
+    ratio = (unitMode==='weight') ? 35.0 : 0.25;
+  } else if(crop.includes('Carrot')){
+    maturityDays = 85;
+    ratio = (unitMode==='weight') ? 30.0 : 0.12;
+  } else if(crop.includes('Beans')){
+    maturityDays = 65;
+    ratio = (unitMode==='weight') ? 12.0 : 0.08;
+  } else if(crop.includes('Tomato')){
+    maturityDays = 75;
+    ratio = 4.0; // 4kg per plant
+  } else if(crop.includes('Capsicum') || crop.includes('Bell Pepper')){
+    maturityDays = 70;
+    ratio = 2.5; // 2.5kg per plant
+  } else {
+    // Default leafy greens (Lettuce, Kale)
+    maturityDays = 40;
+    ratio = 0.15; // 150g head
+  }
+
+  const estKg = (qty * ratio);
+  return { estKg, maturityDays, ratio };
 }
 
 function saveFieldT(){
-  const q=n('fTQty'),vr=v('fTVar'),m=v('fTMethod')||'nursery';
-  if(!q)return toast('Plants/Seed quantity required');
+  const m=v('fTMethod')||'nursery';
+  const crop=v('fTCrop');
+  const vr=v('fTVar');
+  let q=0;
+  let unitMode='count';
+
+  if(m==='direct'){
+    unitMode = v('fTUnitMode')||'weight';
+    q = n('fTQty');
+  } else {
+    q = n('fTStandardQty');
+  }
+
+  if(!q || q<=0) return toast('Valid quantity required');
   let bId='DIRECT';
   
   if(m==='nursery'){
@@ -353,9 +538,10 @@ function saveFieldT(){
     date:v('fTDate')||today(),
     site:v('fTSite')||'Site 1',
     field:v('fTField'),
-    crop:v('fTCrop'),
+    crop:crop,
     variety:vr,
     plants:q,
+    unitMode:unitMode,
     method:m,
     vendor:v('fTVendor')||'',
     nurseryBatchId:bId
@@ -363,15 +549,42 @@ function saveFieldT(){
 
   toast(m==='direct'?'Direct seeding saved':'Field transplant saved');
   document.getElementById('fTQty').value='';
+  document.getElementById('fTStandardQty').value='';
   document.getElementById('fTVendor').value='';
   render();
 }
 
-function saveFieldH(){const q=n('fHQty'),vr=v('fHVar'),field=v('fHField');if(!q)return toast('Harvested plants required');const a=db.fieldTransplants.filter(x=>x.field===field&&x.variety===vr).reduce((s,x)=>s+x.plants,0)-db.fieldHarvests.filter(x=>x.field===field&&x.variety===vr).reduce((s,x)=>s+x.plants,0);if(q>a)return toast('Available plants in field: '+a);if(!add('fieldHarvests',{date:v('fHDate')||today(),site:v('fHSite')||'Site 1',field,crop:v('fHCrop'),variety:vr,plants:q,kg:n('fHKg')}))return;toast('Open Field harvest saved');render()}
+function saveFieldH(){
+  const q=n('fHQty'),vr=v('fHVar'),field=v('fHField');
+  if(!q)return toast('Harvested units required');
+  if(!add('fieldHarvests',{
+    date:v('fHDate')||today(),
+    site:v('fHSite')||'Site 1',
+    field,
+    crop:v('fHCrop'),
+    variety:vr,
+    plants:q,
+    kg:n('fHKg')
+  }))return;
+  toast('Open Field harvest saved');
+  render();
+}
 
 function saveHydroT(){
-  const q=n('hTQty'),vr=v('hTVar'),m=v('hTMethod')||'nursery';
-  if(!q)return toast('Plants count required');
+  const m=v('hTMethod')||'nursery';
+  const crop=v('hTCrop');
+  const vr=v('hTVar');
+  let q=0;
+  let unitMode='count';
+
+  if(m==='direct'){
+    unitMode = v('hTUnitMode')||'weight';
+    q = n('hTQty');
+  } else {
+    q = n('hTStandardQty');
+  }
+
+  if(!q || q<=0)return toast('Valid quantity required');
   let bId='DIRECT';
 
   if(m==='nursery'){
@@ -388,9 +601,10 @@ function saveHydroT(){
     date:v('hTDate')||today(),
     site:v('hTSite')||'Site 1',
     tunnel:v('hTTunnel'),
-    crop:v('hTCrop'),
+    crop:crop,
     variety:vr,
     plants:q,
+    unitMode:unitMode,
     method:m,
     vendor:v('hTVendor')||'',
     nurseryBatchId:bId
@@ -398,11 +612,12 @@ function saveHydroT(){
 
   toast(m==='direct'?'Direct sowing logged':'Hydro transplant saved');
   document.getElementById('hTQty').value='';
+  document.getElementById('hTStandardQty').value='';
   document.getElementById('hTVendor').value='';
   render();
 }
 
-function saveHydroH(){const q=n('hHQty'),vr=v('hHVar'),t=v('hHTunnel');if(!q)return toast('Harvested plants required');const a=db.hydroTransplants.filter(x=>x.tunnel===t&&x.variety===vr).reduce((s,x)=>s+x.plants,0)-db.hydroHarvests.filter(x=>x.tunnel===t&&x.variety===vr).reduce((s,x)=>s+x.plants,0);if(q>a)return toast('Available plants in tunnel: '+a);if(!add('hydroHarvests',{date:v('hHDate')||today(),site:v('hHSite')||'Site 1',tunnel:t,crop:v('hHCrop'),variety:vr,plants:q,kg:n('hHKg')}))return;toast('Hydro harvest saved');render()}
+function saveHydroH(){const q=n('hHQty'),vr=v('hHVar'),t=v('hHTunnel');if(!q)return toast('Harvested units required');if(!add('hydroHarvests',{date:v('hHDate')||today(),site:v('hHSite')||'Site 1',tunnel:t,crop:v('hHCrop'),variety:vr,plants:q,kg:n('hHKg')}))return;toast('Hydro harvest saved');render()}
 
 function fieldTab(x){['t','h','a'].forEach(z=>{document.getElementById('field'+z.toUpperCase()).classList.toggle('hidden',x!==z)});['ft1','ft2','ft3'].forEach((id,i)=>document.getElementById(id).classList.toggle('active',['t','h','a'][i]===x));render()}
 function hydroTab(x){['t','h','a'].forEach(z=>document.getElementById('hydro'+z.toUpperCase()).classList.toggle('hidden',x!==z));['ht1','ht2','ht3'].forEach((id,i)=>document.getElementById(id).classList.toggle('active',['t','h','a'][i]===x));render()}
@@ -436,8 +651,56 @@ function addPrevention(idv){
 
 function saveGallery(){const f=document.getElementById('gFile').files[0];if(!f)return toast('Choose image');const r=new FileReader();r.onload=()=>{if(add('gallery',{date:v('gDate')||today(),crop:v('gCrop'),note:v('gNote'),image:r.result,name:f.name}))toast('Photo saved');render()};r.readAsDataURL(f)}
 
-function mature(){let total=0;const now=new Date(today());for(const x of [...db.fieldTransplants,...db.hydroTransplants]){if(Math.floor((now-new Date(x.date))/86400000)>=40){const hs=x.tunnel?db.hydroHarvests.filter(y=>y.tunnel===x.tunnel&&y.variety===x.variety):db.fieldHarvests.filter(y=>y.field===x.field&&y.variety===x.variety);const harvested=hs.reduce((a,y)=>a+y.plants,0);total+=Math.max(0,x.plants-harvested)}}return total}
+function mature(){
+  let total=0;
+  const now=new Date(today());
+  // Count only transplanted plant batches (excluding direct seeding)
+  for(const x of [...db.fieldTransplants,...db.hydroTransplants]){
+    if(x.method==='direct') continue;
+    if(Math.floor((now-new Date(x.date))/86400000)>=40){
+      const hs=x.tunnel?db.hydroHarvests.filter(y=>y.tunnel===x.tunnel&&y.variety===x.variety):db.fieldHarvests.filter(y=>y.field===x.field&&y.variety===x.variety);
+      const harvested=hs.reduce((a,y)=>a+y.plants,0);
+      total+=Math.max(0,x.plants-harvested);
+    }
+  }
+  return total;
+}
+
 function runningExpenses(){const m=month(),rows=[];db.stock.filter(x=>x.type==='OUT'&&x.running&&x.date.startsWith(m)).forEach(x=>rows.push({date:x.date,head:x.category||'Stock Consumption',item:x.item,amount:x.qty*x.rate}));db.finance.filter(x=>x.type==='Expense'&&x.date.startsWith(m)).forEach(x=>rows.push({date:x.date,head:x.category||'Other',item:x.note||'',amount:x.amount}));db.labour.filter(x=>x.date.startsWith(m)).forEach(x=>{if(x.type==='daily')rows.push({date:x.date,head:'Labour',item:x.name,amount:x.wage});});return rows}
+
+/* DIRECT SOWN MODAL DISPLAY */
+function openDirectSownModal(){
+  const directBatches = [...db.fieldTransplants, ...db.hydroTransplants].filter(x=>x.method==='direct').reverse();
+  const modal = document.getElementById('directSownModal');
+  const cont = document.getElementById('directSownModalContent');
+  
+  if(!directBatches.length){
+    cont.innerHTML = '<p class="muted">No direct sown batches logged yet.</p>';
+  } else {
+    const todayD = new Date(today());
+    let h = '<table class="table"><tr><th>Date / Site</th><th>Crop & Variety</th><th>Sown Qty</th><th>Age</th><th>Est. Yield</th></tr>';
+    directBatches.forEach(b=>{
+      const age = Math.floor((todayD - new Date(b.date))/86400000);
+      const calc = calculateCropHarvest(b.crop||'', b.plants||0, b.unitMode||'weight');
+      const unitLabel = (b.unitMode==='weight')?'kg':'seeds';
+      const matureBadge = (age >= calc.maturityDays) ? '<span class="badge" style="background:#d1fae5;color:#065f46">Ready</span>' : `${age} / ${calc.maturityDays}d`;
+      h += `<tr>
+        <td><b>${b.date}</b><br><span class="muted">${esc(b.site||'Site 1')} (${esc(b.field||b.tunnel||'Field')})</span></td>
+        <td><b>${esc(b.crop)}</b><br><span class="muted">${esc(b.variety)}</span></td>
+        <td>${b.plants} ${unitLabel}</td>
+        <td>${matureBadge}</td>
+        <td><b>${calc.estKg.toFixed(1)} kg</b></td>
+      </tr>`;
+    });
+    h += '</table>';
+    cont.innerHTML = h;
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeDirectSownModal(){
+  document.getElementById('directSownModal').classList.add('hidden');
+}
 
 function render(){
   if(!role)return;
@@ -447,25 +710,39 @@ function render(){
   const ready=CROPS.reduce((a,c)=>(VARS[c]||[]).reduce((s,vv)=>s+nurseryStock(vv,true),a),0);
   const stock=CROPS.reduce((a,c)=>(VARS[c]||[]).reduce((s,vv)=>s+nurseryStock(vv,false),a),0);
   const m=mature();
-  const avail=[...db.fieldTransplants,...db.hydroTransplants].reduce((a,x)=>a+x.plants,0)-[...db.fieldHarvests,...db.hydroHarvests].reduce((a,x)=>a+x.plants,0);
+
+  // 1. Available Plants KPI: Only includes Transplants (Excludes Direct Seeding)
+  const availTransplants=[...db.fieldTransplants,...db.hydroTransplants].filter(x=>x.method!=='direct');
+  const avail=[...availTransplants].reduce((a,x)=>a+x.plants,0)-[...db.fieldHarvests,...db.hydroHarvests].reduce((a,x)=>a+x.plants,0);
   
-  document.getElementById('dAvail').textContent=avail;
+  // 2. Direct Sown KPI Count
+  const directBatches=[...db.fieldTransplants,...db.hydroTransplants].filter(x=>x.method==='direct');
+  document.getElementById('dDirectCount').textContent = directBatches.length + ' Batches';
+
+  // 3. Expected Harvest: Transplants (0.15kg) + Direct Crops (Custom Formulas)
+  let totalEstHarvestKg = m * 0.15;
+  directBatches.forEach(b=>{
+    const calc = calculateCropHarvest(b.crop||'', b.plants||0, b.unitMode||'weight');
+    totalEstHarvestKg += calc.estKg;
+  });
+
+  document.getElementById('dAvail').textContent=Math.max(0, avail);
   document.getElementById('dMature').textContent=m;
-  document.getElementById('dExpected').textContent=(m*.15).toFixed(2)+' kg';
+  document.getElementById('dExpected').textContent=totalEstHarvestKg.toFixed(1)+' kg';
   document.getElementById('dNursery').textContent=stock;
   document.getElementById('dReady').textContent=ready;
   document.getElementById('dHarvest').textContent=([...db.fieldHarvests,...db.hydroHarvests].filter(x=>x.date.startsWith(month())).reduce((a,x)=>a+(x.kg||0),0)).toFixed(2)+' kg';
 
-  // 1. Dashboard Disease Alert
+  // Dashboard Disease Alert
   const alerts=db.disease.filter(x=>x.status==='Open').slice(-5).reverse();
   document.getElementById('diseaseAlert').innerHTML=alerts.length?alerts.map(x=>`<div class="card alert">${x.photo?`<img src="${x.photo}" style="float:right;width:65px;height:65px;object-fit:cover;border-radius:7px;margin-left:8px">`:''}<b>🩺 Disease Alert: ${esc(x.crop)}</b><br>${esc(x.symptom)}<br><span class="muted">${x.date}</span>${role==='owner'?`<div class="actions"><button onclick="addPrevention('${x.id}')">Add Prevention & Clear</button></div>`:''}</div>`).join(''):'<div class="notice">✅ No active disease alerts</div>';
 
-  // 2. Dashboard Manpower
+  // Dashboard Manpower
   const mp={};
   db.labour.filter(x=>x.date===today()).forEach(x=>mp[x.site||'Site 1']=(mp[x.site||'Site 1']||0)+1);
   document.getElementById('dManpower').innerHTML=Object.entries(mp).map(([k,z])=>`<b>${esc(k)}</b>: ${z} present`).join('<br>')||'<span class="muted">No attendance today</span>';
 
-  // 3. Dashboard Nursery Activities & Seedlings
+  // Dashboard Nursery Activities & Seedlings
   const nurSiteData={};
   db.nurseryActivities.filter(x=>x.date===today()).forEach(x=>{
     const s=x.site||'General';
@@ -490,7 +767,7 @@ function render(){
   }
   document.getElementById('dNurAct').innerHTML=nurDashboardHtml;
 
-  // 4. Dashboard Open Field Activities
+  // Dashboard Open Field Activities
   const fSiteData={};
   db.fieldActivities.filter(x=>x.date===today()).forEach(x=>{
     const s=x.site||'Site 1';
@@ -507,7 +784,7 @@ function render(){
   }
   document.getElementById('dFieldAct').innerHTML=fDashHtml;
 
-  // 5. Dashboard Hydroponic Activities
+  // Dashboard Hydroponic Activities
   const hSiteData={};
   db.hydroActivities.filter(x=>x.date===today()).forEach(x=>{
     const s=x.site||'Site 1';
@@ -524,28 +801,25 @@ function render(){
   }
   document.getElementById('dHydroAct').innerHTML=hDashHtml;
 
-  // 6. Expected Harvest Breakdown
+  // Expected Harvest Breakdown (Site Wise Tabular)
   const expHarvestMap={};
   [...db.fieldTransplants, ...db.hydroTransplants].forEach(t=>{
     const s=t.site||'Site 1';
-    const k=`${s}___${t.variety}`;
-    if(!expHarvestMap[k]) expHarvestMap[k]={site:s, plant:t.variety, plantsCount:0};
-    expHarvestMap[k].plantsCount+=t.plants||0;
-  });
-  [...db.fieldHarvests, ...db.hydroHarvests].forEach(h=>{
-    const s=h.site||'Site 1';
-    const k=`${s}___${h.variety}`;
-    if(expHarvestMap[k]) expHarvestMap[k].plantsCount-=h.plants||0;
+    const k=`${s}___${t.crop}___${t.variety}___${t.method||'nursery'}`;
+    if(!expHarvestMap[k]) expHarvestMap[k]={site:s, crop:t.crop, plant:t.variety, qty:0, method:t.method||'nursery', unitMode:t.unitMode||'count'};
+    expHarvestMap[k].qty+=t.plants||0;
   });
 
-  const expRows=Object.values(expHarvestMap).filter(x=>x.plantsCount>0);
-  let expTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Plant / Variety</th><th>Available</th><th>Expected Harvest (kg)</th></tr>';
+  const expRows=Object.values(expHarvestMap).filter(x=>x.qty>0);
+  let expTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Crop (Variety)</th><th>Method</th><th>Standing Qty</th><th>Expected Harvest</th></tr>';
   if(!expRows.length){
-    expTableHtml+='<tr><td colspan="4" class="muted">No active standing crops</td></tr>';
+    expTableHtml+='<tr><td colspan="5" class="muted">No active standing crops</td></tr>';
   } else {
     expRows.forEach(r=>{
-      const expKg=(r.plantsCount * 0.15).toFixed(2);
-      expTableHtml+=`<tr><td><b>${esc(r.site)}</b></td><td>${esc(r.plant)}</td><td>${r.plantsCount}</td><td><b>${expKg} kg</b></td></tr>`;
+      const calc = (r.method==='direct') ? calculateCropHarvest(r.crop||'', r.qty, r.unitMode) : { estKg: (r.qty*0.15) };
+      const methodLabel = r.method==='direct'?'<span class="badge badge-direct">Direct Sown</span>':r.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
+      const unitText = (r.method==='direct' && r.unitMode==='weight') ? ' kg' : ' plants';
+      expTableHtml+=`<tr><td><b>${esc(r.site)}</b></td><td>${esc(r.crop)} (${esc(r.plant)})</td><td>${methodLabel}</td><td>${r.qty}${unitText}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
     });
   }
   expTableHtml+='</table></div>';
@@ -564,7 +838,7 @@ function render(){
   nTableHtml+='</table></div>';
   document.getElementById('seedList').innerHTML=nTableHtml;
 
-  // 7. Nursery - Pending Mortality Batches ONLY
+  // Nursery - Pending Mortality Batches ONLY
   const pendingMortBatches=db.nursery.filter(x=>!db.nurseryMortality.some(y=>y.seedlingId===x.id)).reverse();
   document.getElementById('mortBatches').innerHTML=pendingMortBatches.length?pendingMortBatches.map(x=>`
     <div class="item" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
@@ -576,7 +850,7 @@ function render(){
     </div>
   `).join(''):'<div class="notice">✅ All batches updated! No pending batches for mortality.</div>';
 
-  // 8. Nursery - Available Nursery Stock Table
+  // Nursery - Available Nursery Stock Table
   let nurStockTableHtml='<div class="table-container"><table class="table"><tr><th>Plant Name (Variety)</th><th>Available Plants</th><th>Ready to Transplant</th></tr>';
   let hasStock=false;
   CROPS.flatMap(c=>VARS[c]||[]).forEach(vr=>{
@@ -597,7 +871,7 @@ function render(){
   nurStockTableHtml+='</table></div>';
   document.getElementById('nurStockTable').innerHTML=nurStockTableHtml;
 
-  // 9. Hydroponic Transplanted Table
+  // Hydroponic Transplanted Table
   let htTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Tunnel</th><th>Plant / Variety</th><th>Type</th><th>Transplant Date</th><th>Expected Harvest</th><th>Expected kg</th></tr>';
   const hydroTrans=db.hydroTransplants.slice().reverse();
   if(!hydroTrans.length){
@@ -605,19 +879,19 @@ function render(){
   } else {
     hydroTrans.forEach(t=>{
       const tD=new Date(t.date);
-      const expD=new Date(tD.getTime() + 40*86400000).toISOString().slice(0,10);
-      const expKg=(t.plants * 0.15).toFixed(2);
+      const calc = (t.method==='direct') ? calculateCropHarvest(t.crop||'', t.plants||0, t.unitMode||'weight') : { estKg: (t.plants * 0.15), maturityDays: 40 };
+      const expD=new Date(tD.getTime() + calc.maturityDays*86400000).toISOString().slice(0,10);
       const methodBadge = t.method==='direct'?'<span class="badge badge-direct">Direct</span>':t.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
-      htTableHtml+=`<tr><td>${esc(t.site||'Site 1')}</td><td><b>${esc(t.tunnel)}</b></td><td>${esc(t.variety)} (${t.plants})</td><td>${methodBadge}</td><td>${t.date}</td><td>${expD}</td><td><b>${expKg} kg</b></td></tr>`;
+      htTableHtml+=`<tr><td>${esc(t.site||'Site 1')}</td><td><b>${esc(t.tunnel)}</b></td><td>${esc(t.variety)} (${t.plants})</td><td>${methodBadge}</td><td>${t.date}</td><td>${expD}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
     });
   }
   htTableHtml+='</table></div>';
   document.getElementById('hydroTransplantTable').innerHTML=htTableHtml;
 
-  // 10. Hydroponic This Month Harvest Table
+  // Hydroponic This Month Harvest Table
   const thisMonth=month();
   const hydroHarvs=db.hydroHarvests.filter(h=>h.date.startsWith(thisMonth)).reverse();
-  let hhTableHtml='<div class="table-container"><table class="table"><tr><th>Date</th><th>Site</th><th>Tunnel</th><th>Plant / Variety</th><th>Plants</th><th>Actual kg</th></tr>';
+  let hhTableHtml='<div class="table-container"><table class="table"><tr><th>Date</th><th>Site</th><th>Tunnel</th><th>Plant / Variety</th><th>Units</th><th>Actual kg</th></tr>';
   if(!hydroHarvs.length){
     hhTableHtml+='<tr><td colspan="6" class="muted">No harvest records for this month</td></tr>';
   } else {
@@ -634,9 +908,10 @@ function render(){
   const fl=[
     ...db.fieldTransplants.slice().reverse().map(x=>{
       const tag = x.method==='direct'?'[Direct Seeding] ':x.method==='purchased'?'[Purchased Paudh] ':'';
-      return `<div class="item"><b>${tag}Transplant/Sowing</b> • ${esc(x.field)} • ${esc(x.variety)}<br>${x.date} • ${x.plants} ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
+      const unitText = (x.method==='direct' && x.unitMode==='weight') ? ' kg' : ' plants/seeds';
+      return `<div class="item"><b>${tag}Transplant/Sowing</b> • ${esc(x.field)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • ${x.plants}${unitText} ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
     }),
-    ...db.fieldHarvests.slice().reverse().map(x=>`<div class="item"><b>Harvest</b> • ${esc(x.field)} • ${esc(x.variety)}<br>${x.date} • ${x.plants} • ${x.kg||0} kg</div>`),
+    ...db.fieldHarvests.slice().reverse().map(x=>`<div class="item"><b>Harvest</b> • ${esc(x.field)} • ${esc(x.variety)}<br>${x.date} • ${x.plants} units • ${x.kg||0} kg</div>`),
     ...db.fieldActivities.slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)}</b> • ${esc(x.field)}<br>${x.date} • ${esc(x.note)}</div>`)
   ];
   document.getElementById('fieldList').innerHTML=fl.join('')||'<span class="muted">No records</span>';
@@ -644,7 +919,8 @@ function render(){
   const hl=[
     ...db.hydroTransplants.slice().reverse().map(x=>{
       const tag = x.method==='direct'?'[Direct Sown] ':x.method==='purchased'?'[Purchased Paudh] ':'';
-      return `<div class="item"><b>${tag}Transplant</b> • ${esc(x.tunnel)} • ${esc(x.variety)}<br>${x.date} • ${x.plants} ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
+      const unitText = (x.method==='direct' && x.unitMode==='weight') ? ' kg' : ' plants';
+      return `<div class="item"><b>${tag}Transplant</b> • ${esc(x.tunnel)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • ${x.plants}${unitText} ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
     }),
     ...db.hydroActivities.slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)}</b> • ${esc(x.section||'Tunnel')}<br>${x.date} • ${esc(x.note)}</div>`)
   ];
@@ -710,31 +986,26 @@ function downloadAll(){let rows=[];Object.entries(db).forEach(([k,vv])=>{if(Arra
 function exportBackup(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='himalyan-hydrogreens-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
 function importBackup(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{db=Object.assign(emptyDB(),JSON.parse(r.result));if(persist()){toast('Backup restored');render()}}catch(e){toast('Invalid backup')}};r.readAsText(f)}
 
-/* ===================== OWNER AUTO-BACKUP & PURGE TRIAL DATA ===================== */
+/* OWNER AUTO-BACKUP & PURGE TRIAL DATA */
 async function ownerBackupAndPurgeAll(){
   if(role!=='owner')return toast('Owner only');
   
-  // 1. Force Auto Backup Download First
   exportBackup();
   toast('Database backup JSON auto-downloaded!');
 
-  // 2. PIN Verification
   const enteredPin = prompt("Purana trial data delete karne ke liye Owner PIN darj karein:");
   if(enteredPin !== db.ownerPin){
     return alert("Galat PIN! Data delete nahi kiya gaya.");
   }
 
-  // 3. Final Warning
   const conf = confirm("DHYAN DEIN: Kya aap saari purani trial entries (nursery, field, hydro, logs) permanently clear karna chahte hain?\n\nBackup aapke phone/device par download ho chuka hai.");
   if(!conf) return;
 
   const currentPin = db.ownerPin;
-  // Clear all data arrays
   db = emptyDB();
   db.ownerPin = currentPin;
   persist();
 
-  // If cloud connected, clean cloud records too
   if(cloudReady && cloudFs && cloudUser){
     try {
       const base=cloudFs.collection('farms').doc(getFarmId()).collection('tables');
@@ -754,7 +1025,7 @@ async function ownerBackupAndPurgeAll(){
   render();
 }
 
-/* ===================== CLOUD SYNC V20 ===================== */
+/* CLOUD SYNC V20 */
 let cloudApp=null, cloudAuth=null, cloudFs=null, cloudUser=null, cloudReady=false, cloudSyncBusy=false, cloudProfile=null;
 const BUILT_IN_FIREBASE_CONFIG={apiKey:'AIzaSyADFH9kRt7A6MvmwSHerGUpHiHMKtiillY',authDomain:'himalyan-hydrogreens.firebaseapp.com',projectId:'himalayan-hydrogreens',storageBucket:'himalayan-hydrogreens.firebasestorage.app',messagingSenderId:'431386991689',appId:'1:431386991689:web:c90cb47f6c252757def398'};
 const CLOUD_CONFIG_KEY='HHG_FIREBASE_CONFIG_V20', CLOUD_FARM_KEY='HHG_FIREBASE_FARM_V20', CLOUD_PENDING_KEY='HHG_CLOUD_PENDING_V20';
@@ -772,7 +1043,6 @@ async function cloudSignOut(){try{unsubscribers.forEach(u=>{try{u()}catch(e){}})
 async function cloudPullMerge(){if(!cloudUser||!cloudFs)return false;try{const base=cloudFs.collection('farms').doc(getFarmId()).collection('tables');for(const table of SYNC_TABLES){const snap=await base.doc(table).collection('records').get();const remote=snap.docs.map(d=>d.data());const map=new Map((db[table]||[]).map(x=>[String(x.id),x]));remote.forEach(x=>{if(x.id&&!map.has(String(x.id)))map.set(String(x.id),x);else if(x.id&&map.has(String(x.id))&&Number(x._updatedAt||x.updatedAt||0)>Number(map.get(String(x.id))._updatedAt||map.get(String(x.id)).updatedAt||0))map.set(String(x.id),x)});db[table]=Array.from(map.values())}localStorage.setItem(KEY,JSON.stringify(db));if(typeof render==='function')render();return true}catch(e){setCloudStatus('Cloud pull failed: '+e.message);return false}}
 async function cloudSyncNow(){if(cloudSyncBusy)return false;if(!cloudUser||!cloudFs){return false}cloudSyncBusy=true;try{const base=cloudFs.collection('farms').doc(getFarmId()).collection('tables');for(const table of SYNC_TABLES){const rows=db[table]||[];for(let i=0;i<rows.length;i+=400){const batch=cloudFs.batch();rows.slice(i,i+400).forEach(r=>{const ref=base.doc(table).collection('records').doc(String(r.id));batch.set(ref,{...r,_table:table,_farmId:getFarmId(),_updatedAt:Number(r.updatedAt||Date.now()),_ownerUid:cloudUser.uid},{merge:true})});await batch.commit()}}localStorage.removeItem(CLOUD_PENDING_KEY);setCloudStatus('Cloud synced successfully • '+new Date().toLocaleTimeString(),true);return true}catch(e){setCloudStatus('Sync pending: '+e.message);return false}finally{cloudSyncBusy=false}}
 window.addEventListener('online',()=>{if(cloudReady)cloudSyncNow()});
-/* ========================================================= */
 function saveCloudConfig(){try{const raw=v('cloudConfig').trim();const cfg=raw?JSON.parse(raw):BUILT_IN_FIREBASE_CONFIG;if(!cfg.apiKey||!cfg.projectId)return toast('Firebase config must include apiKey and projectId');localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(cfg));localStorage.setItem(CLOUD_FARM_KEY,v('cloudFarmId')||'himalyan-hydrogreens');initCloud();toast('Cloud configuration saved')}catch(e){toast('Invalid Firebase config JSON')}}
 function clearData(){if(role!=='owner')return toast('Owner only');if(prompt('Enter Owner PIN')!==db.ownerPin)return toast('Wrong PIN');db=emptyDB();persist();toast('Local farm data cleared');render()}
 window.addEventListener('DOMContentLoaded',init);
