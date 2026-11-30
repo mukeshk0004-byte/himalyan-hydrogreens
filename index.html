@@ -62,7 +62,7 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;margin-top:6px}
 .gallery-thumb{width:100%;height:100px;object-fit:cover;border-radius:10px;border:1px solid #dce8e0}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(2px)}
-.modal-card{background:#fff;border-radius:18px;max-width:650px;width:100%;max-height:85vh;overflow-y:auto;padding:18px;box-shadow:0 12px 35px rgba(0,0,0,0.3)}
+.modal-card{background:#fff;border-radius:18px;max-width:700px;width:100%;max-height:85vh;overflow-y:auto;padding:18px;box-shadow:0 12px 35px rgba(0,0,0,0.3)}
 </style><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script></head><body>
 <header>
   <button class="menu" onclick="drawer(true)">☰</button>
@@ -83,6 +83,7 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
   <button class="owner-only" onclick="go('finance')">💰 Income & Expenses</button>
   <button onclick="go('disease')">🩺 Disease Protection</button>
   <button onclick="go('gallery')">🖼️ Crop Gallery</button>
+  <button onclick="go('formulaMgr')">🧮 Custom Formulas</button>
   <button onclick="go('reports')">📊 Reports</button>
   <button onclick="go('settings')">⚙️ Settings</button>
   <button class="install-btn" onclick="triggerInstallApp()">📲 Install Mobile App</button>
@@ -94,7 +95,7 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
   <button class="back" onclick="go('login')">← Switch Role</button>
   <div class="card" style="background:linear-gradient(135deg,#ffffff,#f4faf6)">
     <h2 style="margin:0 0 4px;font-size:18px;color:#134e35">Farm Dashboard</h2>
-    <p class="muted" style="margin:0">Real-time status for 5 Sites & 15 Tunnels. Click any box to view details.</p>
+    <p class="muted" style="margin:0">5 Sites & 15 Tunnels Live Operations. Click any KPI box to view details.</p>
   </div>
 
   <!-- DASHBOARD DISEASE ALERT BOX -->
@@ -114,7 +115,7 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
   <div class="section">Today's Nursery Activities & Seedlings (Site Wise)</div><div id="dNurAct" class="card" onclick="go('nursery')"></div>
   <div class="section">Today's Open Field Activities (Site Wise)</div><div id="dFieldAct" class="card" onclick="go('field')"></div>
   <div class="section">Today's Hydroponic Activities (Site Wise)</div><div id="dHydroAct" class="card" onclick="go('hydro')"></div>
-  <div class="section">Expected Harvest Breakdown (Site Wise)</div><div id="dBreakdown" class="card"></div>
+  <div class="section">Expected Harvest Breakdown (With Target Harvest Dates & Weekly Forecasts)</div><div id="dBreakdown" class="card"></div>
   <div class="section">Recent Photos (Last 7 Days)</div><div id="dGalleryPreview" class="card"></div>
 </section>
 
@@ -206,21 +207,21 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 <div id="hydroH" class="card hidden"><div class="form"><input id="hHDate" type="date"><input id="hHSite" placeholder="Site"><select id="hHTunnel"></select><select id="hHCrop" onchange="updateVarieties('hHVar',this.value)"></select><select id="hHVar"></select><input id="hHQty" type="number" min="1" placeholder="Plants harvested"><input id="hHKg" type="number" step=".01" placeholder="Actual kg (optional)"><button type="button" class="primary" onclick="saveHydroH()">Save Harvest</button></div><div class="section" style="margin-top:16px">This Month's Harvest Records</div><div id="hydroHarvestTable"></div></div>
 <div id="hydroA" class="card hidden"><div class="form"><input id="haDate" type="date"><input id="haSite" placeholder="Site"><input id="haSection" placeholder="Tunnel / section"><select id="haType" onchange="hydroActivityTypeChange()"><option>Fertigation</option><option>Irrigation</option><option>Pest Activity</option><option>Nutrition Management</option><option>Others</option></select><div id="haNutFields" class="form hidden"><div class="row"><input id="haNutTds" type="number" placeholder="TDS (ppm)"><input id="haNutPh" type="number" step=".01" placeholder="pH"></div><div class="row"><input id="haNutEc" type="number" step=".01" placeholder="EC (mS/cm)"><input id="haNutPhos" type="number" step=".1" placeholder="Phosphoric acid (ml)"></div><div class="row"><input id="haNutPerox" type="number" step=".1" placeholder="Hydrogen Peroxide (ml)"><input id="haNutWater" type="number" step=".1" placeholder="Water level (litres)"></div><div class="row"><input id="haNutSolA" type="number" step=".1" placeholder="Stock Sol A (ml)"><input id="haNutSolB" type="number" step=".1" placeholder="Stock Sol B (ml)"></div></div><textarea id="haNote" placeholder="Details, fertilizer/dose/time or nutrition notes"></textarea><button type="button" class="primary" onclick="saveHydroActivityNew()">Save Activity</button></div></div><div class="actions"><button onclick="downloadCSV('hydroTransplants')">Transplant CSV</button><button onclick="downloadCSV('hydroHarvests')">Harvest CSV</button><button onclick="downloadCSV('hydroActivities')">Activities CSV</button></div><div id="hydroList" class="list"></div></section>
 
-<!-- LABOUR SECTION WITH DATA TABLE -->
+<!-- LABOUR SECTION -->
 <section id="labour" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">👷 Labour</div><div class="tabs" style="grid-template-columns:repeat(3,1fr)"><button id="lt1" class="active" onclick="labTab('att')">Attendance</button><button id="ltPay" onclick="labTab('pay')">Payments</button><button id="lt2" onclick="labTab('data')">Labour Data</button></div>
 <div id="labAtt" class="card"><div class="form"><input id="lDate" type="date"><input id="lName" placeholder="Labour name"><select id="lType" onchange="labTypeChange()"><option value="daily">Daily</option><option value="salaried">Salaried</option></select><input id="lWage" type="number" placeholder="Daily wage"><input id="lMonthly" type="number" placeholder="Monthly wage (salaried only)" class="hidden"><input id="lAdvance" type="number" placeholder="Advance paid"><input id="lHours" type="number" step=".1" placeholder="Working hours"><input id="lSite" placeholder="Site"><button type="button" class="primary" onclick="saveLabour()">Save Attendance</button></div><p class="muted">Salaried monthly wage is saved to the person's profile after first entry and reused automatically.</p><div id="labourList" class="list"></div></div>
 <div id="labPay" class="card hidden"><div class="form"><input id="lpDate" type="date"><input id="lpName" placeholder="Labour name"><select id="lpType"><option value="Advance">Advance</option><option value="Payable">Payable</option><option value="Salary">Salary</option></select><input id="lpAmount" type="number" step=".01" placeholder="Amount paid in ₹"><button type="button" class="primary" onclick="saveLabourPayment()">Save Payment</button></div><div class="section">Recent Payments</div><div id="labourPayList" class="list"></div></div>
 <div id="labData" class="card hidden"><div id="labourSummary"></div><div class="actions"><button onclick="downloadCSV('labour')">Download Attendance CSV</button><button onclick="downloadCSV('labourPayments')">Download Payments CSV</button></div></div></section>
 
-<!-- STOCK & WATER SECTIONS WITH TABLES -->
+<!-- STOCK & WATER -->
 <section id="stock" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">📦 Stock</div><div class="card"><div class="form"><input id="sDate" type="date"><input id="sItem" list="stockItems" placeholder="Item"><datalist id="stockItems"></datalist><select id="sCat"><option>Seed</option><option>Pesticide</option><option>Fertilizer</option><option>Nutrient</option><option>Other</option></select><select id="sType" onchange="stockTypeChange()"><option value="IN">Stock IN</option><option value="OUT">Stock OUT</option></select><input id="sUnit" placeholder="Unit (kg, litre, packet)"><input id="sQty" type="number" step=".01" placeholder="Quantity"><input id="sRate" type="number" step=".01" placeholder="Purchase/usage rate"><input id="sFrom" placeholder="Move From"><input id="sTo" placeholder="Move To Site"><select id="sRun"><option value="yes">Include OUT in Running Expenses</option><option value="no">Do not include</option></select><button type="button" class="primary" onclick="saveStock()">Save Stock Transaction</button></div></div><div id="stockSummary" class="card"></div><div class="actions"><button onclick="downloadCSV('stock')">Download Stock Report</button></div><div id="stockList" class="list"></div></section>
 <section id="water" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🚰 Water Management</div><div class="card"><div class="form"><input id="wDate" type="date"><input id="wSite" placeholder="Site"><input id="wLitres" type="number" placeholder="Litres"><textarea id="wNote" placeholder="Note"></textarea><button type="button" class="primary" onclick="saveObj('water',{date:v('wDate'),site:v('wSite'),litres:n('wLitres'),note:v('wNote')},'Water entry saved')">Save Water</button></div><button onclick="downloadCSV('water')">Download Water Report</button></div><div id="waterList" class="list"></div></section>
 
-<!-- HARVEST & FINANCE SECTIONS WITH TABLES -->
+<!-- HARVEST & FINANCE -->
 <section id="harvest" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">⚖️ Harvest Report</div><div class="card"><div class="notice">Supervisor production harvests appear here. Owner enters Net Harvest, Wastage, Price/kg and buyer/payment details.</div><div id="grossRows" class="list"></div><div class="form owner-only"><input id="hrDate" type="date"><select id="hrCrop" onchange="updateVarieties('hrVar',this.value)"></select><select id="hrVar"></select><input id="hrNet" type="number" step=".01" placeholder="Net Harvest kg"><input id="hrPrice" type="number" step=".01" placeholder="Price ₹/kg"><input id="hrBuyer" placeholder="Buyer / market"><input id="hrReceived" type="number" step=".01" placeholder="Amount received"><select id="hrStatus"><option>Pending</option><option>Partially Paid</option><option>Fully Paid</option></select><input id="hrDue" type="date"><input id="hrPayDate" type="date"><input id="hrMode" placeholder="Payment mode/reference"><button type="button" class="primary" onclick="saveHarvestReport()">Save Owner Harvest Report</button></div></div><div id="harvestList" class="list"></div><button onclick="downloadCSV('harvestReports')">Download Harvest Report</button></section>
 <section id="finance" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">💰 Income & Expenses</div><div class="card"><div class="form"><input id="finDate" type="date"><select id="finType"><option>Expense</option><option>Income</option></select><input id="finCategory" placeholder="Category (Electricity/Rent/Transport/Other)"><input id="finAmount" type="number" step=".01" placeholder="₹ Amount"><textarea id="finNote" placeholder="Note"></textarea><button type="button" class="primary" onclick="saveObj('finance',{date:v('finDate'),type:v('finType'),category:v('finCategory'),amount:n('finAmount'),note:v('finNote')},'Finance entry saved')">Save</button></div></div><div class="section">Monthly Running Expenses</div><div id="runningSummary" class="card"></div><div class="section">Profit & Loss Statement</div><div id="plSummary" class="card"></div><div id="financeList" class="list"></div><button onclick="downloadCSV('finance')">Download Finance Report</button></section>
 
-<!-- DISEASE PROTECTION PANEL WITH SITE & SUPERVISOR NAME -->
+<!-- DISEASE PROTECTION PANEL WITH SITE & SUPERVISOR LOGGING -->
 <section id="disease" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🩺 Disease Protection</div><div class="card"><div class="form">
   <input id="dDate" type="date">
   <div class="row">
@@ -245,6 +246,45 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
   <textarea id="dObs" placeholder="Detailed Observation / Action Taken"></textarea>
   <button type="button" class="primary" onclick="saveDisease()">Save Disease Alert</button>
 </div></div><div id="diseaseList" class="list"></div></section>
+
+<!-- NEW SECTION: CUSTOM CROP FORMULA MASTER -->
+<section id="formulaMgr" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button>
+  <div class="section">🧮 Custom Crop Formulas & Timing Manager</div>
+  <div class="card">
+    <div class="notice">Is menu se aap bina code badle har crop ka Yield multiplier aur Harvest cycle/timing customize kar sakte hain. Updates turant real-time save ho jate hain.</div>
+    <div class="form" style="margin-top:10px">
+      <label class="muted">Select Crop to Configure:</label>
+      <select id="cfgCropSelect" onchange="loadCropConfigToForm()"></select>
+      <div class="row">
+        <div>
+          <label class="muted">Days to 1st Harvest:</label>
+          <input id="cfgDays" type="number" placeholder="Days">
+        </div>
+        <div>
+          <label class="muted">Harvest Window (Days):</label>
+          <input id="cfgWindow" type="number" placeholder="e.g. 70 days">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label class="muted">Yield Multiplier (per plant or per kg/gm):</label>
+          <input id="cfgYield" type="number" step="0.01" placeholder="Yield value">
+        </div>
+        <div>
+          <label class="muted">Multiplier Type / Basis:</label>
+          <select id="cfgBasis">
+            <option value="per_plant">Per Plant Total (kg)</option>
+            <option value="per_kg">Per kg Seed Ratio (x times)</option>
+            <option value="per_gm">Per gm Seed Ratio (kg yield)</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="primary" onclick="saveCropConfig()">💾 Update Crop Formula</button>
+    </div>
+  </div>
+  <div class="section">Current Active Formula Rules</div>
+  <div id="formulaRulesList" class="list"></div>
+</section>
 
 <!-- GALLERY & SETTINGS -->
 <section id="gallery" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🖼️ Crop Gallery</div><div class="card"><div class="form"><input id="gDate" type="date"><input id="gCrop" placeholder="Crop"><input id="gFile" type="file" accept="image/*"><textarea id="gNote" placeholder="Note"></textarea><button type="button" class="primary" onclick="saveGallery()">Save Photo</button></div></div><div id="galleryList" class="list"></div></section>
@@ -291,10 +331,13 @@ const CROPS=[
   'Garden Peas (Matar)',
   'Wild Rocket',
   'Coltivata (Arugula)',
-  'Lettuce',
+  'Cherry Tomato',
   'Tomato',
-  'Capsicum',
-  'Bell Pepper',
+  'Colour Capsicum (Red)',
+  'Colour Capsicum (Yellow)',
+  'Green Capsicum',
+  'Coriander (Dhaniya)',
+  'Lettuce',
   'Spinach (Palak)',
   'Kale',
   'Broccoli',
@@ -302,7 +345,6 @@ const CROPS=[
   'Pole Beans',
   'Radish (Mooli)',
   'Carrot (Gajar)',
-  'Coriander (Dhaniya)',
   'Cucumber',
   'Other'
 ];
@@ -312,10 +354,13 @@ const VARS={
   'Garden Peas (Matar)':['GS-10','Early Pea','Azad Pea','Local Hill'],
   'Wild Rocket':['Standard Wild Rocket','Organic Selection'],
   'Coltivata (Arugula)':['Standard Coltivata','Broad Leaf'],
+  'Cherry Tomato':['Red Cherry','Yellow Cherry','Sweet Round'],
+  'Tomato':['Roma','Beefsteak','Local Hybrid'],
+  'Colour Capsicum (Red)':['Red Wonder','Inspiration (Red)'],
+  'Colour Capsicum (Yellow)':['Yellow Bell','Pasarella (Yellow)'],
+  'Green Capsicum':['Indra Green','Bharat Green','Local'],
+  'Coriander (Dhaniya)':['Multi-cut','Desi Sugandh'],
   'Lettuce':['Romaine','Lollorosso','Lollo Bionda','Pokchoy','Butterhead','Iceberg','Oakleaf'],
-  'Tomato':['Cherry Tomato','Regular Tomato','Roma','Beefsteak','Local Hybrid'],
-  'Capsicum':['Green','Red (Colour)','Yellow (Colour)'],
-  'Bell Pepper':['Green','Red','Yellow'],
   'Spinach (Palak)':['All Green','Baby Spinach','Desi'],
   'Kale':['Curly Kale','American Kale','Green Kale'],
   'Broccoli':['Green Broccoli','Calabrese'],
@@ -323,9 +368,23 @@ const VARS={
   'Pole Beans':['Hill Pole Bean','Kentucky Wonder'],
   'Radish (Mooli)':['Hybrid Mooli','Japanese White'],
   'Carrot (Gajar)':['Red Kuroda','Nantes'],
-  'Coriander (Dhaniya)':['Multi-cut','Desi Sugandh'],
   'Cucumber':['English Cucumber','Parthenocarpic','Local'],
   'Other':['General']
+};
+
+// DEFAULT CONFIGURABLE HARVEST FORMULAS
+const DEFAULT_CROP_FORMULAS = {
+  'Wild Rocket': { days: 35, window: 60, yieldVal: 1.5, basis: 'per_gm', note: '100g = 150kg over 3 cuts' },
+  'Coltivata (Arugula)': { days: 35, window: 60, yieldVal: 1.5, basis: 'per_gm', note: '100g = 150kg over 3 cuts' },
+  'Garlic (Lahsun)': { days: 155, window: 20, yieldVal: 10.0, basis: 'per_kg', note: '10x of seed clove weight' },
+  'Garden Peas (Matar)': { days: 80, window: 25, yieldVal: 150.0, basis: 'per_kg', note: '1kg seed = 150kg green pods' },
+  'Cherry Tomato': { days: 60, window: 70, yieldVal: 1.5, basis: 'per_plant', note: '1.5kg / plant (0.15kg / wk)' },
+  'Colour Capsicum (Red)': { days: 75, window: 75, yieldVal: 3.0, basis: 'per_plant', note: '3kg / plant (0.27kg / wk)' },
+  'Colour Capsicum (Yellow)': { days: 75, window: 75, yieldVal: 3.0, basis: 'per_plant', note: '3kg / plant (0.27kg / wk)' },
+  'Green Capsicum': { days: 60, window: 70, yieldVal: 1.0, basis: 'per_plant', note: '1kg / plant (0.10kg / wk)' },
+  'Coriander (Dhaniya)': { days: 45, window: 15, yieldVal: 100.0, basis: 'per_kg', note: '1kg seed = 100kg harvest' },
+  'Pole Beans': { days: 65, window: 30, yieldVal: 500.0, basis: 'per_kg', note: '1kg seed = 500kg harvest' },
+  'Radish (Mooli)': { days: 45, window: 15, yieldVal: 35.0, basis: 'per_kg', note: '1kg seed = 35kg harvest' }
 };
 
 const TUNNELS=Array.from({length:15},(_,i)=>'Tunnel '+(i+1));
@@ -350,7 +409,32 @@ function triggerInstallApp(){
   }
 }
 
-function emptyDB(){return {version:21,ownerPin:'2580',nursery:[],nurseryMortality:[],nurseryActivities:[],fieldTransplants:[],fieldHarvests:[],fieldActivities:[],hydroTransplants:[],hydroHarvests:[],hydroActivities:[],labour:[],labourProfiles:[],labourPayments:[],stock:[],water:[],harvestReports:[],finance:[],disease:[],gallery:[]}}
+function emptyDB(){
+  return {
+    version:22,
+    ownerPin:'2580',
+    cropConfigs: Object.assign({}, DEFAULT_CROP_FORMULAS),
+    nursery:[],
+    nurseryMortality:[],
+    nurseryActivities:[],
+    fieldTransplants:[],
+    fieldHarvests:[],
+    fieldActivities:[],
+    hydroTransplants:[],
+    hydroHarvests:[],
+    hydroActivities:[],
+    labour:[],
+    labourProfiles:[],
+    labourPayments:[],
+    stock:[],
+    water:[],
+    harvestReports:[],
+    finance:[],
+    disease:[],
+    gallery:[]
+  };
+}
+
 function id(){return Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)}
 function today(){return new Date().toISOString().slice(0,10)}
 function month(){return today().slice(0,7)}
@@ -364,7 +448,8 @@ function load(){
     if(raw){
       const old=JSON.parse(raw);
       db=Object.assign(emptyDB(),old);
-      db.version=21;
+      db.version=22;
+      if(!db.cropConfigs) db.cropConfigs = Object.assign({}, DEFAULT_CROP_FORMULAS);
       SYNC_TABLES.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
       localStorage.setItem(KEY,JSON.stringify(db));
     }
@@ -541,11 +626,11 @@ function init(){
 }
 
 function populate(){
-  ['nCrop','fTCrop','fHCrop','hTCrop','hHCrop','hrCrop','dCropSelect'].forEach(i=>{
+  ['nCrop','fTCrop','fHCrop','hTCrop','hHCrop','hrCrop','dCropSelect','cfgCropSelect'].forEach(i=>{
     const el=document.getElementById(i);
     if(el){
       el.innerHTML=CROPS.map(x=>`<option value="${x}">${x}</option>`).join('');
-      if(i!=='dCropSelect') updateVarieties(i.replace('Crop','Var'),CROPS[0]);
+      if(!['dCropSelect','cfgCropSelect'].includes(i)) updateVarieties(i.replace('Crop','Var'),CROPS[0]);
     }
   });
   ['hTTunnel','hHTunnel'].forEach(i=>{const el=document.getElementById(i);if(el)el.innerHTML=TUNNELS.map(x=>`<option>${x}</option>`).join('')});
@@ -554,6 +639,7 @@ function populate(){
   if(document.getElementById('nCrop')) document.getElementById('nCrop').value='Lettuce';
   updateVarieties('nVar','Lettuce');
   renderStockItems();
+  loadCropConfigToForm();
 }
 
 function updateVarieties(id,crop){const s=document.getElementById(id);if(!s)return;s.innerHTML=(VARS[crop]||['General']).map(x=>`<option value="${x}">${x}</option>`).join('')}
@@ -690,7 +776,7 @@ function autoDetectUnit(prefix){
   const modeSel = document.getElementById(prefix+'UnitMode');
   if(crop==='Wild Rocket' || crop==='Coltivata (Arugula)'){
     modeSel.value = 'weight_gm';
-  } else if(crop==='Garlic (Lahsun)' || crop==='Garden Peas (Matar)'){
+  } else if(['Garlic (Lahsun)','Garden Peas (Matar)','Coriander (Dhaniya)','Pole Beans'].includes(crop)){
     modeSel.value = 'weight_kg';
   }
   unitModeChange(prefix);
@@ -700,73 +786,56 @@ function unitModeChange(prefix){
   const mode = v(prefix+'UnitMode');
   const inp = document.getElementById(prefix+'Qty');
   if(mode==='weight_kg'){
-    inp.placeholder = 'Seed Weight in kg (e.g. 50 kg or 2.5 kg)';
+    inp.placeholder = 'Seed Weight in kg (e.g. 5 kg)';
   } else if(mode==='weight_gm'){
-    inp.placeholder = 'Seed Weight in Grams (e.g. 50 gm, 100 gm)';
+    inp.placeholder = 'Seed Weight in Grams (e.g. 100 gm)';
   } else if(mode==='bunch'){
-    inp.placeholder = 'Bunch Count (e.g. 400 bunches)';
+    inp.placeholder = 'Bunch Count (e.g. 500 bunches)';
   } else {
-    inp.placeholder = 'Seed Count (Numbers, e.g. 1500 seeds)';
+    inp.placeholder = 'Seed Count (Numbers, e.g. 2000 seeds)';
   }
 }
 
-// TAILORED FORMULA ENGINE FOR CROPS (UPDATED METRICS)
+// DYNAMIC CONFIG-DRIVEN FORMULA ENGINE
 function calculateCropHarvest(crop, qty, unitMode){
-  let maturityDays = 60;
+  const cfgs = db.cropConfigs || DEFAULT_CROP_FORMULAS;
+  const c = cfgs[crop] || { days: 50, window: 20, yieldVal: 1.0, basis: 'per_plant' };
+  
   let estKg = 0;
+  let maturityDays = c.days || 50;
+  let harvestWindow = c.window || 20;
+  let weeklyRate = 0;
 
-  if(crop.includes('Rocket') || crop.includes('Coltivata') || crop.includes('Arugula')){
-    maturityDays = 35;
-    // 1 gm seed = 20 bunches
-    // Wild Rocket: 1 bunch = 5 gm (0.005 kg)
-    // Coltivata: 1 bunch = 10 gm (0.010 kg)
-    const bunchWeightKg = crop.includes('Coltivata') ? 0.010 : 0.005;
-
+  // 1. Wild Rocket / Coltivata (100 gm seed = 50 kg per harvest x 3 cuts = 150 kg total)
+  if(crop.includes('Wild Rocket') || crop.includes('Coltivata')){
+    maturityDays = c.days || 35;
     if(unitMode === 'bunch'){
-      estKg = qty * bunchWeightKg;
+      estKg = qty * 0.075; // 25gm per cut x 3 cuts = 75gm total
     } else if(unitMode === 'weight_gm'){
-      estKg = (qty * 20) * bunchWeightKg; // 20 bunches per gm
+      estKg = qty * 1.5; // 100g = 150kg (1g = 1.5kg)
     } else if(unitMode === 'weight_kg'){
-      estKg = (qty * 1000 * 20) * bunchWeightKg;
-    } else { // count
-      estKg = (qty / 10) * bunchWeightKg;
+      estKg = qty * 1500.0;
+    } else {
+      estKg = (qty / 10) * 0.075;
     }
-  } else if(crop.includes('Peas')){
-    maturityDays = 70;
-    // 1 kg pea seeds = 150 kg fresh green pods
-    if(unitMode === 'weight_kg') estKg = qty * 150.0;
-    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 150.0;
-    else estKg = qty * 0.75;
-  } else if(crop.includes('Beans')){
-    maturityDays = 65;
-    // 1 kg bean seeds = 500 kg fresh harvest
-    if(unitMode === 'weight_kg') estKg = qty * 500.0;
-    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 500.0;
-    else estKg = qty * 2.5;
-  } else if(crop.includes('Garlic')){
-    maturityDays = 155;
-    // 1 kg cloves = 6 kg harvest
-    if(unitMode === 'weight_kg') estKg = qty * 6.0;
-    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 6.0;
-    else estKg = qty * 0.04;
-  } else if(crop.includes('Mooli') || crop.includes('Radish')){
-    maturityDays = 45;
-    if(unitMode === 'weight_kg') estKg = qty * 35.0;
-    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 35.0;
-    else estKg = qty * 0.25;
-  } else if(crop.includes('Carrot')){
-    maturityDays = 85;
-    if(unitMode === 'weight_kg') estKg = qty * 30.0;
-    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 30.0;
-    else estKg = qty * 0.12;
-  } else {
-    maturityDays = 50;
-    if(unitMode === 'weight_kg') estKg = qty * 5.0;
-    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 5.0;
-    else estKg = qty * 0.15;
+  } 
+  // 2. Direct kg-ratio crops (Matar 150x, Lahsun 10x, Coriander 100x, Beans 500x)
+  else if(c.basis === 'per_kg'){
+    if(unitMode === 'weight_kg') estKg = qty * c.yieldVal;
+    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * c.yieldVal;
+    else estKg = (qty / 100) * (c.yieldVal / 10);
+  }
+  // 3. Continuous picking crops (Cherry Tomato, Capsicums)
+  else if(c.basis === 'per_plant'){
+    estKg = qty * c.yieldVal;
+    const weeks = Math.max(1, Math.round(harvestWindow / 7));
+    weeklyRate = estKg / weeks;
+  }
+  else {
+    estKg = qty * c.yieldVal;
   }
 
-  return { estKg, maturityDays };
+  return { estKg, maturityDays, harvestWindow, weeklyRate };
 }
 
 function saveFieldT(){
@@ -934,7 +1003,7 @@ function saveStock(){const item=v('sItem'),unit=v('sUnit'),q=n('sQty');if(!item|
 function gross(date,variety){return (db.fieldHarvests||[]).filter(x=>x.date===date&&x.variety===variety).reduce((a,x)=>a+(Number(x.kg)||0),0)+(db.hydroHarvests||[]).filter(x=>x.date===date&&x.variety===variety).reduce((a,x)=>a+(Number(x.kg)||0),0)}
 function saveHarvestReport(){if(role!=='owner')return toast('Owner only');const date=v('hrDate')||today(),vr=v('hrVar'),grossKg=gross(date,vr),net=n('hrNet'),price=n('hrPrice');if(!grossKg)return toast('No supervisor harvest found for this date/variety');if(net<=0||net>grossKg)return toast('Net harvest must be >0 and <= gross');const value=net*price,received=n('hrReceived'),receivable=Math.max(0,value-received);if(!add('harvestReports',{date,crop:v('hrCrop'),variety:vr,gross:grossKg,net,wastage:Math.max(0,grossKg-net),price,buyer:v('hrBuyer'),value,status:v('hrStatus'),amountReceived:received,receivable,expectedPaymentDate:v('hrDue'),paymentDate:v('hrPayDate'),paymentMode:v('hrMode')}))return;toast('Owner harvest report saved');render()}
 
-/* AUTO-COMPRESSED PHOTO & DISEASE SAVER (SITE & SUPERVISOR LOGGING) */
+/* AUTO-COMPRESSED PHOTO & DISEASE SAVER */
 function saveDisease(){
   const crop = v('dCropSelect') || 'General';
   const symptom = v('dSymptomSelect') || 'General Observation';
@@ -1024,6 +1093,35 @@ function resolveDiseaseBySupervisor(idv){
   render();
 }
 
+/* CUSTOM CROP FORMULA MANAGER FUNCTIONS */
+function loadCropConfigToForm(){
+  const crop = v('cfgCropSelect') || CROPS[0];
+  const cfgs = db.cropConfigs || DEFAULT_CROP_FORMULAS;
+  const c = cfgs[crop] || { days: 50, window: 20, yieldVal: 1.0, basis: 'per_plant' };
+  
+  document.getElementById('cfgDays').value = c.days;
+  document.getElementById('cfgWindow').value = c.window;
+  document.getElementById('cfgYield').value = c.yieldVal;
+  document.getElementById('cfgBasis').value = c.basis;
+}
+
+function saveCropConfig(){
+  const crop = v('cfgCropSelect');
+  if(!crop) return toast('Select a crop');
+  
+  if(!db.cropConfigs) db.cropConfigs = Object.assign({}, DEFAULT_CROP_FORMULAS);
+  db.cropConfigs[crop] = {
+    days: n('cfgDays') || 50,
+    window: n('cfgWindow') || 20,
+    yieldVal: Number(document.getElementById('cfgYield').value) || 1.0,
+    basis: v('cfgBasis')
+  };
+  
+  persist();
+  toast(`Formula for "${crop}" updated successfully!`);
+  render();
+}
+
 function saveGallery(){const f=document.getElementById('gFile').files[0];if(!f)return toast('Choose image');const r=new FileReader();r.onload=()=>{if(add('gallery',{date:v('gDate')||today(),crop:v('gCrop'),note:v('gNote'),image:r.result,name:f.name}))toast('Photo saved');render()};r.readAsDataURL(f)}
 
 function mature(){
@@ -1109,7 +1207,7 @@ function render(){
     if(document.getElementById('dReady')) document.getElementById('dReady').textContent=ready;
     if(document.getElementById('dHarvest')) document.getElementById('dHarvest').textContent=([...(db.fieldHarvests||[]),...(db.hydroHarvests||[])].filter(x=>x.date.startsWith(month())).reduce((a,x)=>a+(Number(x.kg)||0),0)).toFixed(2)+' kg';
 
-    // 1. DASHBOARD DISEASE ALERT BOX (BIDIRECTIONAL OWNER <-> SUPERVISOR WITH SITE/SUPERVISOR)
+    // 1. DASHBOARD DISEASE ALERT BOX
     const activeAlerts=(db.disease||[]).filter(x=>x.status==='Open'||x.status==='Action Required').slice(-5).reverse();
     const alertBox = document.getElementById('diseaseAlert');
     if(alertBox){
@@ -1231,19 +1329,21 @@ function render(){
     const dHydroEl = document.getElementById('dHydroAct');
     if(dHydroEl) dHydroEl.innerHTML=hDashHtml;
 
-    // 6. EXPECTED HARVEST BREAKDOWN (HARVEST DATE & QUANTITY ADDED)
+    // 6. EXPECTED HARVEST BREAKDOWN (WITH DETAILED HARVEST DATES & WEEKLY FORECASTS)
     const allCropsList = [...(db.fieldTransplants||[]), ...(db.hydroTransplants||[])].filter(t=>t.plants>0);
-    let expTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Crop & Variety</th><th>Method</th><th>Sown Date</th><th>Est. Harvest Date</th><th>Est. Harvest (kg)</th></tr>';
+    let expTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Crop & Variety</th><th>Method</th><th>Sown Date</th><th>Est. Harvest Date</th><th>Total Yield</th><th>Weekly Picking</th></tr>';
     
     if(!allCropsList.length){
-      expTableHtml+='<tr><td colspan="6" class="muted">No active standing crops</td></tr>';
+      expTableHtml+='<tr><td colspan="7" class="muted">No active standing crops</td></tr>';
     } else {
-      allCropsList.slice(-10).reverse().forEach(r=>{
+      allCropsList.slice(-12).reverse().forEach(r=>{
         const isDirect = (r.method==='direct');
-        const calc = isDirect ? calculateCropHarvest(r.crop||'', r.plants||0, r.unitMode||'weight_kg') : { estKg: (r.plants*0.15), maturityDays: 40 };
+        const calc = calculateCropHarvest(r.crop||'', r.plants||0, r.unitMode||'weight_kg');
         const harvestDate = new Date(new Date(r.date).getTime() + calc.maturityDays*86400000).toISOString().slice(0,10);
         const methodLabel = isDirect?'<span class="badge badge-direct">Direct Sown</span>':r.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
         
+        const weeklyInfo = calc.weeklyRate > 0 ? `<span style="color:#0284c7;font-weight:700">~${calc.weeklyRate.toFixed(2)} kg/wk</span>` : '-';
+
         expTableHtml+=`<tr>
           <td><b>${esc(r.site||'Site 1')}</b></td>
           <td>${esc(r.crop)}<br><span class="muted">${esc(r.variety)}</span></td>
@@ -1251,6 +1351,7 @@ function render(){
           <td>${r.date}</td>
           <td><b>${harvestDate}</b></td>
           <td><b style="color:#134e35">${calc.estKg.toFixed(2)} kg</b></td>
+          <td>${weeklyInfo}</td>
         </tr>`;
       });
     }
@@ -1264,7 +1365,24 @@ function render(){
     const dGallEl = document.getElementById('dGalleryPreview');
     if(dGallEl) dGallEl.innerHTML=recentImgs.length?`<div class="gallery-grid">${recentImgs.map(x=>`<img src="${x.image}" title="${esc(x.crop)} -${x.date}" class="gallery-thumb" onclick="go('gallery')">`).join('')}</div>`:'<span class="muted">No photos uploaded in the last 7 days</span>';
 
-    // 8. SEEDLING BATCHES LIST
+    // 8. ACTIVE FORMULA RULES LIST IN FORMULA MANAGER
+    const fRulesEl = document.getElementById('formulaRulesList');
+    if(fRulesEl){
+      const cfgs = db.cropConfigs || DEFAULT_CROP_FORMULAS;
+      fRulesEl.innerHTML = Object.entries(cfgs).map(([cName, cData])=>`
+        <div class="item" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+          <div>
+            <b>${esc(cName)}</b><br>
+            <span class="muted">Maturity: ${cData.days} days | Window: ${cData.window} days</span>
+          </div>
+          <div>
+            <b style="color:#134e35">${cData.yieldVal}</b> (${esc(cData.basis)})
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 9. SEEDLING BATCHES LIST
     const todayD=new Date(today());
     const activeSeeds=(db.nursery||[]).filter(x=>{const age=Math.floor((todayD-new Date(x.date))/86400000);return age<=45}).sort((a,b)=>b.date.localeCompare(a.date));
     let nTableHtml='<div class="table-container"><table class="table"><tr><th>Date</th><th>Plant</th><th>Variety</th><th>Sown</th><th>Mortality</th><th>Available</th><th>Action</th></tr>';
@@ -1284,7 +1402,7 @@ function render(){
     const sListEl = document.getElementById('seedList');
     if(sListEl) sListEl.innerHTML=nTableHtml;
 
-    // 9. PENDING MORTALITY BATCHES
+    // 10. PENDING MORTALITY BATCHES
     const pendingMortBatches=(db.nursery||[]).filter(x=>{
       const sid = String(x.id);
       return !(db.nurseryMortality||[]).some(y=>String(y.seedlingId)===sid);
@@ -1303,7 +1421,7 @@ function render(){
       `).join(''):'<div class="notice">✅ All batches updated! No pending batches for mortality.</div>';
     }
 
-    // 10. AVAILABLE NURSERY STOCK TABLE
+    // 11. AVAILABLE NURSERY STOCK TABLE
     let nurStockTableHtml='<div class="table-container"><table class="table"><tr><th>Plant Name (Variety)</th><th>Available Plants</th><th>Ready to Transplant</th></tr>';
     let hasStock=false;
     CROPS.flatMap(c=>VARS[c]||[]).forEach(vr=>{
@@ -1325,7 +1443,7 @@ function render(){
     const nStockEl = document.getElementById('nurStockTable');
     if(nStockEl) nStockEl.innerHTML=nurStockTableHtml;
 
-    // 11. HYDROPONIC TABLES
+    // 12. HYDROPONIC TABLES
     let htTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Tunnel</th><th>Plant / Variety</th><th>Type</th><th>Transplant Date</th><th>Expected Harvest</th><th>Expected kg</th></tr>';
     const hydroTrans=(db.hydroTransplants||[]).slice().reverse();
     if(!hydroTrans.length){
@@ -1334,7 +1452,7 @@ function render(){
       hydroTrans.forEach(t=>{
         const tD=new Date(t.date);
         const isDirect = (t.method==='direct');
-        const calc = isDirect ? calculateCropHarvest(t.crop||'', Number(t.plants)||0, t.unitMode||'weight_kg') : { estKg: (Number(t.plants) * 0.15), maturityDays: 40 };
+        const calc = calculateCropHarvest(t.crop||'', Number(t.plants)||0, t.unitMode||'weight_kg');
         const expD=new Date(tD.getTime() + calc.maturityDays*86400000).toISOString().slice(0,10);
         const methodBadge = isDirect?'<span class="badge badge-direct">Direct</span>':t.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
         htTableHtml+=`<tr><td>${esc(t.site||'Site 1')}</td><td><b>${esc(t.tunnel)}</b></td><td>${esc(t.variety)} (${t.plants})</td><td>${methodBadge}</td><td>${t.date}</td><td>${expD}</td><td><b>${calc.estKg.toFixed(2)} kg</b></td></tr>`;
@@ -1358,7 +1476,7 @@ function render(){
     const hhEl = document.getElementById('hydroHarvestTable');
     if(hhEl) hhEl.innerHTML=hhTableHtml;
 
-    // 12. ACTIVITY LISTS
+    // 13. ACTIVITY LISTS
     const nurActEl = document.getElementById('nurActList');
     if(nurActEl) nurActEl.innerHTML=(db.nurseryActivities||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.activity)}</b> • ${esc(x.site||'General')}<br>${x.date} • ${esc(x.details)}</div>`).join('')||'<span class="muted">No activities</span>';
     
@@ -1399,7 +1517,7 @@ function render(){
     const hListEl = document.getElementById('hydroList');
     if(hListEl) hListEl.innerHTML=hl.join('')||'<span class="muted">No records yet</span>';
 
-    // 13. LABOUR, STOCK, FINANCE & DISEASE LIST
+    // 14. LABOUR, STOCK, FINANCE & DISEASE LIST
     const lm={};
     (db.labour||[]).forEach(x=>{const k=x.name.toLowerCase();if(!lm[k])lm[k]={name:x.name,days:0,paidAdv:0,paymentsTotal:0,type:x.type,wage:x.wage,monthly:x.monthlyWage||0};lm[k].days++;lm[k].paidAdv+=x.advance||0;lm[k].wage=x.wage;lm[k].monthly=x.monthlyWage||lm[k].monthly});
     (db.labourPayments||[]).forEach(p=>{const k=(p.name||'').toLowerCase();if(!lm[k])lm[k]={name:p.name,days:0,paidAdv:0,paymentsTotal:0,type:'daily',wage:0,monthly:0};lm[k].paymentsTotal+=p.amount||0});
@@ -1442,7 +1560,7 @@ function render(){
     const fListEl2 = document.getElementById('financeList');
     if(fListEl2) fListEl2.innerHTML=(db.finance||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)} • ${esc(x.category)}</b> • ₹${x.amount}<br>${x.date} • ${esc(x.note)}</div>`).join('')||'<span class="muted">No direct finance entries</span>';
 
-    // 14. DISEASE PROTECTION TAB DETAILS (WITH SITE & SUPERVISOR DISPLAY)
+    // 15. DISEASE PROTECTION TAB DETAILS
     const dListEl = document.getElementById('diseaseList');
     if(dListEl) dListEl.innerHTML=(db.disease||[]).slice().reverse().map(x=>`
       <div class="item">
