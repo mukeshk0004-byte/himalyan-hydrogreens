@@ -1,46 +1,130 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#176b45"><title>Himalyan Hydrogreens</title><style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:Arial,sans-serif;background:#f4f8f5;color:#18352a}header{background:#176b45;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:300;box-shadow:0 2px 10px #0002}header h1{margin:0;font-size:21px}.role{font-size:12px}.menu{position:absolute;right:10px;top:7px;background:transparent;color:#fff;border:0;font-size:27px}main{max-width:900px;margin:auto;padding:12px 12px 110px}.panel{display:none}.panel.active{display:block}.card{background:#fff;border:1px solid #dce9e1;border-radius:15px;padding:13px;margin-bottom:11px;box-shadow:0 2px 10px #123b2510}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
-.kpi{background:#fff;border:1px solid #dce9e1;border-radius:14px;padding:12px;cursor:pointer;transition:transform .15s,box-shadow .15s;border-left:5px solid #176b45}.kpi:hover{transform:translateY(-2px);box-shadow:0 4px 12px #00000015}.kpi b{display:block;font-size:22px;margin-top:4px}
-.kpi-emerald{border-left-color:#10b981;background:linear-gradient(135deg,#fff,#f0fdf4)}.kpi-amber{border-left-color:#f59e0b;background:linear-gradient(135deg,#fff,#fffbeb)}.kpi-cyan{border-left-color:#06b6d4;background:linear-gradient(135deg,#fff,#ecfeff)}.kpi-purple{border-left-color:#8b5cf6;background:linear-gradient(135deg,#fff,#f5f3ff)}.kpi-teal{border-left-color:#0d9488;background:linear-gradient(135deg,#fff,#f0fdfa)}.kpi-rose{border-left-color:#f43f5e;background:linear-gradient(135deg,#fff,#fff1f2)}
-.section{font-size:17px;font-weight:700;margin:14px 0 8px}.form{display:grid;gap:8px}.form input,.form select,.form textarea{width:100%;padding:10px;border:1px solid #cfded5;border-radius:9px;font-size:14px;background:#fff}.form textarea{min-height:75px}button{padding:10px 12px;border-radius:9px;border:1px solid #cfded5;background:#fff;color:#18352a;font-weight:700;cursor:pointer}button.primary{background:#176b45;color:#fff;border-color:#176b45}button.install-btn{background:#0d9488;color:#fff;border-color:#0d9488}button.danger{color:#a22;background:#fff0f0}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:9px}.tabs button.active{background:#176b45;color:#fff}.list{display:grid;gap:7px}.item{background:#fff;border:1px solid #dce9e1;border-radius:11px;padding:10px}.muted{color:#718078;font-size:12px}.hidden{display:none!important}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.notice{padding:9px;background:#eef8f2;border-left:4px solid #176b45;border-radius:7px;font-size:12px}.warn{padding:9px;background:#fff7e8;border-left:4px solid #c98200;border-radius:7px;font-size:12px}.table-container{width:100%;overflow-x:auto}.table{width:100%;border-collapse:collapse;font-size:11px}.table th,.table td{padding:7px 6px;border-bottom:1px solid #e5ece8;text-align:left}.table th{background:#eef8f2;font-weight:700}.toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#18352a;color:#fff;padding:9px 14px;border-radius:20px;z-index:10000;display:none}.drawer{position:fixed;top:0;bottom:0;left:0;width:290px;background:#fff;z-index:99999;padding:14px;transform:translateX(-105%);transition:.2s;overflow:auto;box-shadow:4px 0 18px #0002}.drawer.open{transform:none}.drawer button{display:block;width:100%;text-align:left;margin:5px 0}.shade{display:none;position:fixed;inset:0;background:#0005;z-index:99998}.shade.open{display:block}.back{display:inline-block;margin-bottom:8px}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:#ffffff;border-top:2px solid #dce9e1;z-index:9999;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 2px 10px;box-shadow:0 -3px 12px rgba(0,0,0,0.12);pointer-events:auto}
-.bottom button{border:0;background:transparent;padding:6px 2px;font-size:12px;cursor:pointer;pointer-events:auto;-webkit-user-select:none;user-select:none;touch-action:manipulation;font-weight:bold}
-.bottom button.active{background:#e7f4ec;color:#176b45;border-radius:8px}.badge{display:inline-block;padding:3px 7px;border-radius:15px;background:#e7f4ec;font-size:11px}.badge-direct{background:#fef3c7;color:#92400e}.badge-purchased{background:#e0f2fe;color:#0369a1}.alert{border-left:5px solid #ef4444;background:#fff5f5}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:6px}.gallery-thumb{width:100%;height:95px;object-fit:cover;border-radius:8px;border:1px solid #dce9e1}@media(max-width:520px){.row{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.tabs{grid-template-columns:1fr 1fr 1fr}}
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:999999;display:flex;align-items:center;justify-content:center;padding:12px}
-.modal-card{background:#fff;border-radius:16px;max-width:600px;width:100%;max-height:85vh;overflow-y:auto;padding:18px;box-shadow:0 10px 25px rgba(0,0,0,0.3)}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#134e35"><title>Himalyan Hydrogreens</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f3f7f4;color:#18352a}
+header{background:linear-gradient(135deg,#134e35,#1d6f4b);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:300;box-shadow:0 3px 12px rgba(18,53,37,0.22);display:flex;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:20px;font-weight:700;display:flex;align-items:center;gap:6px;letter-spacing:0.2px}
+.role-badge-pill{font-size:11px;background:rgba(255,255,255,0.18);padding:3px 9px;border-radius:20px;font-weight:600;border:1px solid rgba(255,255,255,0.25)}
+.menu{background:transparent;color:#fff;border:0;font-size:26px;cursor:pointer;padding:0 4px}
+main{max-width:920px;margin:auto;padding:12px 12px 115px}
+.panel{display:none}.panel.active{display:block}
+.card{background:#ffffff;border:1px solid #dce8e0;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 3px 14px rgba(19,78,53,0.05);transition:all .2s ease}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kpi{background:#fff;border:1px solid #dce8e0;border-radius:16px;padding:14px;cursor:pointer;transition:transform .15s,box-shadow .15s;border-left:5px solid #176b45;position:relative;overflow:hidden}
+.kpi:active{transform:scale(0.98)}
+.kpi b{display:block;font-size:23px;margin-top:4px;font-weight:800;letter-spacing:-0.5px}
+.kpi-emerald{border-left-color:#10b981;background:linear-gradient(145deg,#ffffff,#f2fbf6)}
+.kpi-amber{border-left-color:#f59e0b;background:linear-gradient(145deg,#ffffff,#fffdf5)}
+.kpi-cyan{border-left-color:#06b6d4;background:linear-gradient(145deg,#ffffff,#f1fcfe)}
+.kpi-purple{border-left-color:#8b5cf6;background:linear-gradient(145deg,#ffffff,#f8f6ff)}
+.kpi-teal{border-left-color:#0d9488;background:linear-gradient(145deg,#ffffff,#f0fdfa)}
+.kpi-rose{border-left-color:#f43f5e;background:linear-gradient(145deg,#ffffff,#fff3f5)}
+.section{font-size:16px;font-weight:800;margin:16px 0 9px;color:#134e35;display:flex;align-items:center;gap:6px}
+.form{display:grid;gap:9px}
+.form input,.form select,.form textarea{width:100%;padding:11px 12px;border:1.5px solid #d2e2d8;border-radius:11px;font-size:14px;background:#ffffff;color:#18352a;outline:none;transition:border-color .15s}
+.form input:focus,.form select:focus,.form textarea:focus{border-color:#176b45}
+.form textarea{min-height:75px}
+button{padding:11px 14px;border-radius:11px;border:1px solid #cfded5;background:#ffffff;color:#18352a;font-weight:700;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.primary{background:linear-gradient(135deg,#176b45,#1f8557);color:#fff;border:none;box-shadow:0 3px 10px rgba(23,107,69,0.25)}
+button.primary:active{transform:scale(0.98)}
+button.install-btn{background:#0d9488;color:#fff;border-color:#0d9488}
+button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+.tabs button{padding:10px 4px;font-size:13px;border-radius:10px}
+.tabs button.active{background:#176b45;color:#fff;border-color:#176b45}
+.list{display:grid;gap:8px}
+.item{background:#fff;border:1px solid #dce8e0;border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,0.03)}
+.muted{color:#64748b;font-size:12px}
+.hidden{display:none!important}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.notice{padding:10px 12px;background:#eef8f2;border-left:4px solid #176b45;border-radius:9px;font-size:12px;color:#144c31}
+.warn{padding:10px 12px;background:#fff8eb;border-left:4px solid #f59e0b;border-radius:9px;font-size:12px;color:#854d0e}
+.alert-open{padding:12px;background:#fff5f5;border-left:5px solid #ef4444;border-radius:12px;margin-bottom:8px}
+.alert-action{padding:12px;background:#fffbeb;border-left:5px solid #f59e0b;border-radius:12px;margin-bottom:8px}
+.table-container{width:100%;overflow-x:auto}
+.table{width:100%;border-collapse:collapse;font-size:11.5px}
+.table th,.table td{padding:8px 7px;border-bottom:1px solid #e7eee9;text-align:left}
+.table th{background:#edf6f1;font-weight:700;color:#144c31}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#133324;color:#fff;padding:10px 18px;border-radius:30px;z-index:10000;display:none;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,0.25)}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:300px;background:#fff;z-index:99999;padding:18px 14px;transform:translateX(-105%);transition:transform .22s cubic-bezier(0.4, 0, 0.2, 1);overflow-y:auto;box-shadow:6px 0 25px rgba(0,0,0,0.2)}
+.drawer.open{transform:none}
+.drawer button{display:flex;width:100%;text-align:left;margin:6px 0;padding:12px 14px;font-size:14px;border-radius:10px;justify-content:flex-start}
+.shade{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:99998;backdrop-filter:blur(2px)}
+.shade.open{display:block}
+.back{display:inline-flex;align-items:center;gap:4px;margin-bottom:10px;font-size:13px;padding:6px 12px}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#ffffff;border-top:1.5px solid #dce8e0;z-index:9999;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 2px 12px;box-shadow:0 -4px 18px rgba(0,0,0,0.08)}
+.bottom button{border:0;background:transparent;padding:6px 2px;font-size:11.5px;cursor:pointer;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;color:#52695e}
+.bottom button.active{color:#134e35;background:#e8f4ed;border-radius:10px}
+.badge{display:inline-block;padding:3px 8px;border-radius:15px;background:#e7f4ec;font-size:11px;font-weight:700}
+.badge-direct{background:#fef3c7;color:#92400e}
+.badge-purchased{background:#e0f2fe;color:#0369a1}
+.badge-action{background:#fed7aa;color:#9a3412}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;margin-top:6px}
+.gallery-thumb{width:100%;height:100px;object-fit:cover;border-radius:10px;border:1px solid #dce8e0}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(2px)}
+.modal-card{background:#fff;border-radius:18px;max-width:620px;width:100%;max-height:85vh;overflow-y:auto;padding:18px;box-shadow:0 12px 35px rgba(0,0,0,0.3)}
 </style><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script></head><body>
-<header><button class="menu" onclick="drawer(true)">☰</button><h1>🌱 Himalyan Hydrogreens</h1><div id="roleBadge" class="role">Not logged in</div></header><div id="shade" class="shade" onclick="drawer(false)"></div><aside id="drawer" class="drawer"><div class="section">Farm Management</div><button onclick="go('dashboard')">🏠 Dashboard</button><button onclick="go('nursery')">🌱 Nursery</button><button onclick="go('field')">🌾 Open Field</button><button onclick="go('hydro')">💧 Hydroponic</button><button onclick="go('labour')">👷 Labour</button><button onclick="go('stock')">📦 Stock</button><button onclick="go('water')">🚰 Water</button><button onclick="go('harvest')">⚖️ Harvest Report</button><button class="owner-only" onclick="go('finance')">💰 Income & Expenses</button><button onclick="go('disease')">🩺 Disease Protection</button><button onclick="go('gallery')">🖼️ Crop Gallery</button><button onclick="go('reports')">📊 Reports</button><button onclick="go('settings')">⚙️ Settings</button><button class="install-btn" onclick="triggerInstallApp()">📲 Install Mobile App</button><button onclick="logout()">🚪 Logout</button></aside>
+<header>
+  <button class="menu" onclick="drawer(true)">☰</button>
+  <h1>🌱 Himalyan Hydrogreens</h1>
+  <div id="roleBadge" class="role-badge-pill">Not logged in</div>
+</header>
+<div id="shade" class="shade" onclick="drawer(false)"></div>
+<aside id="drawer" class="drawer">
+  <div class="section" style="margin-top:0">Farm Management</div>
+  <button onclick="go('dashboard')">🏠 Dashboard</button>
+  <button onclick="go('nursery')">🌱 Nursery</button>
+  <button onclick="go('field')">🌾 Open Field</button>
+  <button onclick="go('hydro')">💧 Hydroponic</button>
+  <button onclick="go('labour')">👷 Labour</button>
+  <button onclick="go('stock')">📦 Stock</button>
+  <button onclick="go('water')">🚰 Water</button>
+  <button onclick="go('harvest')">⚖️ Harvest Report</button>
+  <button class="owner-only" onclick="go('finance')">💰 Income & Expenses</button>
+  <button onclick="go('disease')">🩺 Disease Protection</button>
+  <button onclick="go('gallery')">🖼️ Crop Gallery</button>
+  <button onclick="go('reports')">📊 Reports</button>
+  <button onclick="go('settings')">⚙️ Settings</button>
+  <button class="install-btn" onclick="triggerInstallApp()">📲 Install Mobile App</button>
+  <button onclick="logout()">🚪 Logout</button>
+</aside>
 <main>
 <section id="login" class="panel active"><div class="section">Farm Access</div><div class="card"><div class="form"><select id="loginRole"><option value="supervisor">Supervisor</option><option value="owner">Owner</option></select><input id="loginPin" type="password" inputmode="numeric" placeholder="Owner PIN (owner only)"><button class="primary" onclick="login()">Open App</button></div></div><div class="card" style="text-align:center"><button class="install-btn" style="width:100%" onclick="triggerInstallApp()">📲 Install App on Phone Home Screen</button></div></section>
-<section id="dashboard" class="panel"><button class="back" onclick="go('login')">← Back</button><div class="card"><h2>Farm Dashboard</h2><p class="muted">Click any KPI box to view details. Direct Sown Crops have an isolated ledger.</p></div>
+<section id="dashboard" class="panel">
+  <button class="back" onclick="go('login')">← Switch Role</button>
+  <div class="card" style="background:linear-gradient(135deg,#ffffff,#f4faf6)">
+    <h2 style="margin:0 0 4px;font-size:18px;color:#134e35">Farm Dashboard</h2>
+    <p class="muted" style="margin:0">Real-time status for 5 Sites & 15 Tunnels. Click any box to view details.</p>
+  </div>
 
-<!-- DASHBOARD DISEASE ALERT BOX -->
-<div id="diseaseAlert" class="card" style="margin-bottom:12px"></div>
+  <!-- DASHBOARD DISEASE ALERT BOX (VISIBLE TO BOTH OWNER & SUPERVISOR) -->
+  <div id="diseaseAlert" style="margin-bottom:12px"></div>
 
-<div class="grid">
-  <div class="kpi kpi-emerald" onclick="go('field')">Transplanted Plants<b id="dAvail">0</b></div>
-  <div class="kpi kpi-amber" onclick="openDirectSownModal()">🌾 Direct Sown Crops<b id="dDirectCount">0 Batches</b><span class="muted" style="font-size:11px">Click for Yield & Age</span></div>
-  <div class="kpi kpi-cyan" onclick="go('field')">Mature Plants<b id="dMature">0</b></div>
-  <div class="kpi kpi-teal" onclick="go('harvest')">This Month Harvested<b id="dHarvest">0 kg</b></div>
-  <div class="kpi kpi-purple" onclick="go('nursery')">Nursery Stock<b id="dNursery">0</b></div>
-  <div class="kpi kpi-rose" onclick="go('harvest')">Expected Harvest<b id="dExpected">0 kg</b><span class="muted" style="font-size:10px">Transplants only</span></div>
-</div>
+  <!-- DASHBOARD KPI CARDS -->
+  <div class="grid">
+    <div class="kpi kpi-emerald" onclick="go('field')">Transplanted Plants<b id="dAvail">0</b></div>
+    <div class="kpi kpi-amber" onclick="openDirectSownModal()">🌾 Direct Sown Crops<b id="dDirectCount">0 Batches</b><span class="muted" style="font-size:11px">Click for Yield & Age</span></div>
+    <div class="kpi kpi-cyan" onclick="go('field')">Mature Plants<b id="dMature">0</b></div>
+    <div class="kpi kpi-teal" onclick="go('harvest')">This Month Harvested<b id="dHarvest">0 kg</b></div>
+    <div class="kpi kpi-purple" onclick="go('nursery')">Nursery Stock<b id="dNursery">0</b></div>
+    <div class="kpi kpi-rose" onclick="go('harvest')">Expected Harvest<b id="dExpected">0 kg</b><span class="muted" style="font-size:10px">Transplants only</span></div>
+  </div>
 
-<div class="section">Today's Manpower — Site Wise</div><div id="dManpower" class="card" onclick="go('labour')"></div>
-<div class="section">Today's Nursery Activities & Seedlings (Site Wise)</div><div id="dNurAct" class="card" onclick="go('nursery')"></div>
-<div class="section">Today's Open Field Activities (Site Wise)</div><div id="dFieldAct" class="card" onclick="go('field')"></div>
-<div class="section">Today's Hydroponic Activities (Site Wise)</div><div id="dHydroAct" class="card" onclick="go('hydro')"></div>
-<div class="section">Expected Harvest Breakdown (Site Wise)</div><div id="dBreakdown" class="card"></div>
-<div class="section">Recent Photos (Last 7 Days)</div><div id="dGalleryPreview" class="card"></div>
+  <div class="section">Today's Manpower — Site Wise</div><div id="dManpower" class="card" onclick="go('labour')"></div>
+  <div class="section">Today's Nursery Activities & Seedlings (Site Wise)</div><div id="dNurAct" class="card" onclick="go('nursery')"></div>
+  <div class="section">Today's Open Field Activities (Site Wise)</div><div id="dFieldAct" class="card" onclick="go('field')"></div>
+  <div class="section">Today's Hydroponic Activities (Site Wise)</div><div id="dHydroAct" class="card" onclick="go('hydro')"></div>
+  <div class="section">Expected Harvest Breakdown (Site Wise)</div><div id="dBreakdown" class="card"></div>
+  <div class="section">Recent Photos (Last 7 Days)</div><div id="dGalleryPreview" class="card"></div>
 </section>
 
-<!-- NURSERY SECTION WITH RELATIVE TABLES -->
+<!-- NURSERY SECTION WITH LIVE TABLES -->
 <section id="nursery" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🌱 Nursery</div><div class="tabs"><button id="ntSeed" class="active" onclick="nurTab('seed')">Seedling</button><button id="ntMort" onclick="nurTab('mort')">Plants / Mortality</button><button id="ntAct" onclick="nurTab('act')">Daily Activity</button></div>
 <div id="nurSeed" class="card"><div class="notice">Seedling batch is entered once. The same batch appears in Plants / Mortality tab. Direct seeding crops like Lahsun or Matar can be logged directly in Open Field / Hydroponic.</div><div class="form"><input id="nDate" type="date"><select id="nCrop" onchange="updateVarieties('nVar',this.value)"></select><select id="nVar"></select><input id="nBrand" placeholder="Seed brand (optional)"><input id="nSite" placeholder="Site (optional / supervisor site)"><input id="nQty" type="number" min="1" placeholder="Seedling quantity"><button type="button" class="primary" onclick="saveSeed()">Save Seedling</button></div><div class="actions" style="margin:10px 0"><button onclick="downloadNurseryLifecycleReport()">Download Full Nursery Report (CSV)</button></div><div class="section">Seedling Batches (Up to 45 Days Old)</div><div id="seedList"></div></div>
 <div id="nurMort" class="card hidden"><div class="notice">Select pending batch to enter mortality. Once saved, it will lock and clear from pending list.</div><div class="section">Pending Seedling Batches for Mortality</div><div id="mortBatches" class="list"></div><div id="mortForm" class="card hidden" style="border:2px solid #176b45;margin-top:10px"><div class="section" style="margin-top:0">Update Mortality for Selected Batch</div><div class="form"><input id="mSeedId" type="hidden"><input id="mBatchInfo" disabled style="font-weight:bold;background:#eef8f2"><input id="mSeedQty" disabled><input id="mDate" type="date"><input id="mMort" type="number" min="0" placeholder="Enter Mortality Quantity"><select id="mReason"><option>Natural mortality</option><option>Disease</option><option>Weak seedlings</option><option>Transplant damage</option><option>Other</option></select><input id="mHealthy" disabled placeholder="Healthy Plants"><div class="actions"><button type="button" class="primary" onclick="saveMortality()">Save & Lock Batch</button><button type="button" onclick="cancelMortForm()">Cancel</button></div></div></div><div class="section" style="margin-top:16px">Available Nursery Stock</div><div id="nurStockTable"></div></div>
 <div id="nurAct" class="card hidden"><div class="form"><input id="naDate" type="date"><input id="naSite" placeholder="Site"><select id="naType"><option>Spray</option><option>Drenching</option><option>Irrigation</option><option>Other</option></select><textarea id="naNote" placeholder="Details"></textarea><button type="button" class="primary" onclick="saveObj('nurseryActivities',{date:v('naDate'),site:v('naSite'),activity:v('naType'),details:v('naNote')},'Nursery activity saved')">Save Activity</button></div><div class="actions"><button onclick="downloadCSV('nurseryActivities')">Download Daily/Monthly CSV</button></div><div id="nurActList" class="list"></div></div></section>
 
-<!-- OPEN FIELD SECTION WITH RELATIVE TABLES -->
+<!-- OPEN FIELD SECTION WITH LIVE TABLES -->
 <section id="field" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🌾 Open Field</div><div class="tabs"><button id="ft1" class="active" onclick="fieldTab('t')">Transplant / Sowing</button><button id="ft2" onclick="fieldTab('h')">Harvest</button><button id="ft3" onclick="fieldTab('a')">Daily Activities</button></div>
 <div id="fieldT" class="card"><div class="form">
   <select id="fTMethod" onchange="fieldMethodChange()">
@@ -80,7 +164,7 @@
 <div class="actions"><button onclick="downloadCSV('fieldTransplants')">Transplant CSV</button><button onclick="downloadCSV('fieldHarvests')">Harvest CSV</button><button onclick="downloadCSV('fieldActivities')">Activities CSV</button></div>
 <div class="section">Recent / Today's Records</div><div id="fieldList" class="list"></div></section>
 
-<!-- HYDROPONIC SECTION WITH RELATIVE TABLES -->
+<!-- HYDROPONIC SECTION WITH LIVE TABLES -->
 <section id="hydro" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">💧 Hydroponic</div><div class="tabs"><button id="ht1" class="active" onclick="hydroTab('t')">Transplant / Sowing</button><button id="ht2" onclick="hydroTab('h')">Harvest</button><button id="ht3" onclick="hydroTab('a')">Daily Activities</button></div>
 <div id="hydroT" class="card"><div class="form">
   <select id="hTMethod" onchange="hydroMethodChange()">
@@ -132,7 +216,7 @@
 <section id="harvest" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">⚖️ Harvest Report</div><div class="card"><div class="notice">Supervisor production harvests appear here. Owner enters Net Harvest, Wastage, Price/kg and buyer/payment details.</div><div id="grossRows" class="list"></div><div class="form owner-only"><input id="hrDate" type="date"><select id="hrCrop" onchange="updateVarieties('hrVar',this.value)"></select><select id="hrVar"></select><input id="hrNet" type="number" step=".01" placeholder="Net Harvest kg"><input id="hrPrice" type="number" step=".01" placeholder="Price ₹/kg"><input id="hrBuyer" placeholder="Buyer / market"><input id="hrReceived" type="number" step=".01" placeholder="Amount received"><select id="hrStatus"><option>Pending</option><option>Partially Paid</option><option>Fully Paid</option></select><input id="hrDue" type="date"><input id="hrPayDate" type="date"><input id="hrMode" placeholder="Payment mode/reference"><button type="button" class="primary" onclick="saveHarvestReport()">Save Owner Harvest Report</button></div></div><div id="harvestList" class="list"></div><button onclick="downloadCSV('harvestReports')">Download Harvest Report</button></section>
 <section id="finance" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">💰 Income & Expenses</div><div class="card"><div class="form"><input id="finDate" type="date"><select id="finType"><option>Expense</option><option>Income</option></select><input id="finCategory" placeholder="Category (Electricity/Rent/Transport/Other)"><input id="finAmount" type="number" step=".01" placeholder="₹ Amount"><textarea id="finNote" placeholder="Note"></textarea><button type="button" class="primary" onclick="saveObj('finance',{date:v('finDate'),type:v('finType'),category:v('finCategory'),amount:n('finAmount'),note:v('finNote')},'Finance entry saved')">Save</button></div></div><div class="section">Monthly Running Expenses</div><div id="runningSummary" class="card"></div><div class="section">Profit & Loss Statement</div><div id="plSummary" class="card"></div><div id="financeList" class="list"></div><button onclick="downloadCSV('finance')">Download Finance Report</button></section>
 
-<!-- DISEASE PROTECTION PANEL WITH SELECTORS -->
+<!-- DISEASE PROTECTION PANEL -->
 <section id="disease" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🩺 Disease Protection</div><div class="card"><div class="form">
   <input id="dDate" type="date">
   <select id="dCropSelect"></select>
@@ -174,7 +258,7 @@
 <div id="directSownModal" class="modal-overlay hidden">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <h3 style="margin:0;color:#176b45">🌾 Direct Sown Crops — Detailed Ledger</h3>
+      <h3 style="margin:0;color:#134e35">🌾 Direct Sown Crops — Detailed Ledger</h3>
       <button type="button" onclick="closeDirectSownModal()" style="padding:4px 8px;border-radius:50%">✕</button>
     </div>
     <p class="muted" style="margin-top:0">Lahsun, Matar, Mooli, Rocket, Beans etc. Standing days & expected yield.</p>
@@ -183,11 +267,11 @@
 </div>
 
 <nav id="bottom" class="bottom hidden">
-  <button type="button" onclick="go('nursery')">🌱<br>Nursery</button>
-  <button type="button" onclick="go('field')">🌾<br>My Crops</button>
-  <button type="button" onclick="go('hydro')">💧<br>Hydro</button>
-  <button type="button" onclick="go('labour')">👷<br>Labour</button>
-  <button type="button" onclick="go('stock')">📦<br>Stock</button>
+  <button type="button" onclick="go('nursery')">🌱<span>Nursery</span></button>
+  <button type="button" onclick="go('field')">🌾<span>My Crops</span></button>
+  <button type="button" onclick="go('hydro')">💧<span>Hydro</span></button>
+  <button type="button" onclick="go('labour')">👷<span>Labour</span></button>
+  <button type="button" onclick="go('stock')">📦<span>Stock</span></button>
 </nav><div id="toast" class="toast"></div>
 
 <script>
@@ -871,15 +955,28 @@ function saveDisease(){
   }
 }
 
+/* OWNER REPLIES -> SENDS ACTION TO SUPERVISOR */
 function addPrevention(idv){
-  if(role!=='owner')return toast('Owner only');
+  if(role!=='owner')return toast('Owner only access');
   const x=(db.disease||[]).find(z=>String(z.id)===String(idv));
   if(!x)return;
-  const p=prompt('Owner prevention / action',x.prevention||'');
+  const p=prompt('Owner Prevention / Spray / Dose Order for Supervisor:', x.prevention||'');
   if(p===null)return;
   x.prevention=p;
+  x.status='Action Required'; // Sent to Supervisor
+  if(update('disease',x)) toast('Order sent to Supervisor Dashboard!');
+  render();
+}
+
+/* SUPERVISOR MARKS ACTION COMPLETED */
+function resolveDiseaseBySupervisor(idv){
+  const x=(db.disease||[]).find(z=>String(z.id)===String(idv));
+  if(!x)return;
+  const conf=confirm(`Kya aapne "${x.crop}" par Owner ka bataya spray/action execute kar diya hai?`);
+  if(!conf)return;
   x.status='Resolved';
-  if(update('disease',x)) toast('Prevention updated & alert cleared from dashboard');
+  x.resolvedDate=today();
+  if(update('disease',x)) toast('✅ Task completed & Alert resolved!');
   render();
 }
 
@@ -960,29 +1057,57 @@ function render(){
     if(document.getElementById('dReady')) document.getElementById('dReady').textContent=ready;
     if(document.getElementById('dHarvest')) document.getElementById('dHarvest').textContent=([...(db.fieldHarvests||[]),...(db.hydroHarvests||[])].filter(x=>x.date.startsWith(month())).reduce((a,x)=>a+(Number(x.kg)||0),0)).toFixed(2)+' kg';
 
-    // 1. DASHBOARD DISEASE ALERT BOX
-    const alerts=(db.disease||[]).filter(x=>x.status==='Open').slice(-5).reverse();
+    // 1. DASHBOARD DISEASE ALERT BOX (BIDIRECTIONAL OWNER <-> SUPERVISOR)
+    const activeAlerts=(db.disease||[]).filter(x=>x.status==='Open'||x.status==='Action Required').slice(-5).reverse();
     const alertBox = document.getElementById('diseaseAlert');
     if(alertBox){
-      if(alerts.length){
-        alertBox.style.display = 'block';
-        alertBox.className = 'card alert';
-        alertBox.innerHTML = alerts.map(x=>`
-          <div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #fee2e2">
-            ${x.photo?`<img src="${x.photo}" style="float:right;width:65px;height:65px;object-fit:cover;border-radius:7px;margin-left:8px">`:''}
-            <b>🩺 Disease Alert: ${esc(x.crop)}</b><br>
-            <span style="color:#b91c1c;font-weight:bold">${esc(x.symptom)}</span><br>
-            <span class="muted">Date: ${x.date} ${x.environment?'| Env: '+esc(x.environment):''}</span><br>
-            <span style="font-size:12px">${esc(x.observation)}</span>
-            ${role==='owner'?`<div class="actions" style="margin-top:4px"><button type="button" onclick="addPrevention('${x.id}')">Add Prevention & Clear</button></div>`:''}
-          </div>
-        `).join('');
+      if(activeAlerts.length){
+        alertBox.innerHTML = activeAlerts.map(x=>{
+          const isActionReq = (x.status==='Action Required');
+          const boxClass = isActionReq ? 'alert-action' : 'alert-open';
+          const badgeText = isActionReq ? '<span class="badge badge-action">⚡ Action Ordered by Owner</span>' : '<span class="badge" style="background:#fee2e2;color:#991b1b">⚠️ Awaiting Owner Reply</span>';
+          
+          return `
+            <div class="${boxClass}">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start">
+                <div>
+                  ${badgeText}<br>
+                  <b style="font-size:14px;color:#18352a;margin-top:4px;display:inline-block">🩺 ${esc(x.crop)}</b>: <span style="font-weight:700">${esc(x.symptom)}</span>
+                </div>
+                ${x.photo?`<img src="${x.photo}" style="width:55px;height:55px;object-fit:cover;border-radius:8px;border:1px solid #dce8e0">`:''}
+              </div>
+              <p class="muted" style="margin:4px 0">Date: ${x.date} ${x.environment?'| Env: '+esc(x.environment):''}</p>
+              ${x.observation?`<p style="font-size:12px;margin:3px 0"><b>Observation:</b> ${esc(x.observation)}</p>`:''}
+              
+              ${x.prevention ? `
+                <div style="margin-top:6px;padding:8px;background:rgba(255,255,255,0.7);border-radius:8px;border:1px solid #fed7aa">
+                  <b style="color:#c2410c">Owner's Order / Prevention:</b>
+                  <div style="font-size:12.5px;color:#9a3412;font-weight:600;margin-top:2px">${esc(x.prevention)}</div>
+                </div>
+              ` : ''}
+
+              <div class="actions" style="margin-top:8px">
+                ${isOwner ? `
+                  <button type="button" class="primary" style="padding:7px 12px;font-size:11.5px" onclick="addPrevention('${x.id}')">
+                    ${x.prevention?'✏️ Update Instructions':'⚡ Send Prevention / Dose to Supervisor'}
+                  </button>
+                ` : `
+                  ${isActionReq ? `
+                    <button type="button" class="primary" style="background:#0d9488;padding:7px 12px;font-size:11.5px" onclick="resolveDiseaseBySupervisor('${x.id}')">
+                      ✅ Mark Action Completed (Kaam Ho Gaya)
+                    </button>
+                  ` : `<span class="muted" style="font-size:11px">Owner review pending...</span>`}
+                `}
+              </div>
+            </div>
+          `;
+        }).join('');
       } else {
-        alertBox.style.display = 'block';
-        alertBox.className = 'card';
-        alertBox.style.borderLeft = '5px solid #10b981';
-        alertBox.style.background = '#f0fdf4';
-        alertBox.innerHTML = '<b>🩺 Disease Protection Status:</b> <span style="color:#047857">✅ All sites healthy. No active disease alerts.</span>';
+        alertBox.innerHTML = `
+          <div class="card" style="border-left:5px solid #10b981;background:linear-gradient(145deg,#ffffff,#f0fdf4);margin-bottom:0">
+            <b>🩺 Disease Protection Status:</b> <span style="color:#047857;font-weight:700">✅ All sites healthy. No active alerts.</span>
+          </div>
+        `;
       }
     }
 
@@ -1180,7 +1305,7 @@ function render(){
     const hhEl = document.getElementById('hydroHarvestTable');
     if(hhEl) hhEl.innerHTML=hhTableHtml;
 
-    // 12. LISTS
+    // 12. ACTIVITY LISTS
     const nurActEl = document.getElementById('nurActList');
     if(nurActEl) nurActEl.innerHTML=(db.nurseryActivities||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.activity)}</b> • ${esc(x.site||'General')}<br>${x.date} • ${esc(x.details)}</div>`).join('')||'<span class="muted">No activities</span>';
     
@@ -1252,11 +1377,24 @@ function render(){
     const fListEl2 = document.getElementById('financeList');
     if(fListEl2) fListEl2.innerHTML=(db.finance||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)} • ${esc(x.category)}</b> • ₹${x.amount}<br>${x.date} • ${esc(x.note)}</div>`).join('')||'<span class="muted">No direct finance entries</span>';
 
+    // 14. DISEASE PROTECTION TAB DETAILS
     const dListEl = document.getElementById('diseaseList');
-    if(dListEl) dListEl.innerHTML=(db.disease||[]).slice().reverse().map(x=>`<div class="item">${x.photo?`<img src="${x.photo}" style="max-width:140px;border-radius:8px;margin-bottom:6px"><br>`:''}<b>${esc(x.crop)} • ${esc(x.symptom)}</b><br>${x.date} • Status: <b>${x.status||'Open'}</b><br>${esc(x.observation)}<br>${x.prevention?`<b>Owner prevention:</b> ${esc(x.prevention)}`:'<span class="badge">Awaiting owner response</span>'}${role==='owner'?`<div class="actions"><button type="button" onclick="addPrevention('${x.id}')">${x.prevention?'Update Prevention':'Add Prevention'}</button></div>`:''}</div>`).join('')||'<span class="muted">No disease cases recorded yet</span>';
+    if(dListEl) dListEl.innerHTML=(db.disease||[]).slice().reverse().map(x=>`
+      <div class="item">
+        ${x.photo?`<img src="${x.photo}" style="max-width:140px;border-radius:10px;margin-bottom:7px"><br>`:''}
+        <b>${esc(x.crop)} • ${esc(x.symptom)}</b><br>
+        <span class="muted">Date: ${x.date} | Status: <b>${x.status||'Open'}</b></span><br>
+        ${esc(x.observation)}<br>
+        ${x.prevention?`<div style="margin-top:6px;padding:7px;background:#fef3c7;border-radius:7px;color:#92400e"><b>Owner Instructions:</b> ${esc(x.prevention)}</div>`:''}<br>
+        <div class="actions">
+          ${isOwner?`<button type="button" onclick="addPrevention('${x.id}')">${x.prevention?'✏️ Update Instructions':'⚡ Send Instructions'}</button>`:''}
+          ${(!isOwner && x.status==='Action Required')?`<button type="button" class="primary" onclick="resolveDiseaseBySupervisor('${x.id}')">✅ Mark Completed</button>`:''}
+        </div>
+      </div>
+    `).join('')||'<span class="muted">No disease cases recorded yet</span>';
     
     const gallListEl = document.getElementById('galleryList');
-    if(gallListEl) gallListEl.innerHTML=(db.gallery||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.crop)}</b> • ${x.date}<br><img src="${x.image}" style="max-width:100%;border-radius:9px;margin-top:5px"><br>${esc(x.note)}</div>`).join('')||'<span class="muted">No photos</span>';
+    if(gallListEl) gallListEl.innerHTML=(db.gallery||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.crop)}</b> • ${x.date}<br><img src="${x.image}" style="max-width:100%;border-radius:10px;margin-top:5px"><br>${esc(x.note)}</div>`).join('')||'<span class="muted">No photos</span>';
 
   }catch(err){
     console.error("Render error caught:", err);
