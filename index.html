@@ -83,7 +83,7 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
   <button class="owner-only" onclick="go('finance')">💰 Income & Expenses</button>
   <button onclick="go('disease')">🩺 Disease Protection</button>
   <button onclick="go('gallery')">🖼️ Crop Gallery</button>
-  <button onclick="go('formulaMgr')">🧮 Custom Formulas</button>
+  <button class="owner-only" onclick="go('formulaMgr')">🧮 Custom Formulas</button>
   <button onclick="go('reports')">📊 Reports</button>
   <button onclick="go('settings')">⚙️ Settings</button>
   <button class="install-btn" onclick="triggerInstallApp()">📲 Install Mobile App</button>
@@ -221,7 +221,7 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 <section id="harvest" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">⚖️ Harvest Report</div><div class="card"><div class="notice">Supervisor production harvests appear here. Owner enters Net Harvest, Wastage, Price/kg and buyer/payment details.</div><div id="grossRows" class="list"></div><div class="form owner-only"><input id="hrDate" type="date"><select id="hrCrop" onchange="updateVarieties('hrVar',this.value)"></select><select id="hrVar"></select><input id="hrNet" type="number" step=".01" placeholder="Net Harvest kg"><input id="hrPrice" type="number" step=".01" placeholder="Price ₹/kg"><input id="hrBuyer" placeholder="Buyer / market"><input id="hrReceived" type="number" step=".01" placeholder="Amount received"><select id="hrStatus"><option>Pending</option><option>Partially Paid</option><option>Fully Paid</option></select><input id="hrDue" type="date"><input id="hrPayDate" type="date"><input id="hrMode" placeholder="Payment mode/reference"><button type="button" class="primary" onclick="saveHarvestReport()">Save Owner Harvest Report</button></div></div><div id="harvestList" class="list"></div><button onclick="downloadCSV('harvestReports')">Download Harvest Report</button></section>
 <section id="finance" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">💰 Income & Expenses</div><div class="card"><div class="form"><input id="finDate" type="date"><select id="finType"><option>Expense</option><option>Income</option></select><input id="finCategory" placeholder="Category (Electricity/Rent/Transport/Other)"><input id="finAmount" type="number" step=".01" placeholder="₹ Amount"><textarea id="finNote" placeholder="Note"></textarea><button type="button" class="primary" onclick="saveObj('finance',{date:v('finDate'),type:v('finType'),category:v('finCategory'),amount:n('finAmount'),note:v('finNote')},'Finance entry saved')">Save</button></div></div><div class="section">Monthly Running Expenses</div><div id="runningSummary" class="card"></div><div class="section">Profit & Loss Statement</div><div id="plSummary" class="card"></div><div id="financeList" class="list"></div><button onclick="downloadCSV('finance')">Download Finance Report</button></section>
 
-<!-- DISEASE PROTECTION PANEL WITH SITE & SUPERVISOR LOGGING -->
+<!-- DISEASE PROTECTION PANEL -->
 <section id="disease" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🩺 Disease Protection</div><div class="card"><div class="form">
   <input id="dDate" type="date">
   <div class="row">
@@ -247,11 +247,11 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
   <button type="button" class="primary" onclick="saveDisease()">Save Disease Alert</button>
 </div></div><div id="diseaseList" class="list"></div></section>
 
-<!-- NEW SECTION: CUSTOM CROP FORMULA MASTER -->
-<section id="formulaMgr" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button>
+<!-- OWNER-ONLY CUSTOM CROP FORMULA MANAGER -->
+<section id="formulaMgr" class="panel owner-only"><button class="back" onclick="go('dashboard')">← Dashboard</button>
   <div class="section">🧮 Custom Crop Formulas & Timing Manager</div>
   <div class="card">
-    <div class="notice">Is menu se aap bina code badle har crop ka Yield multiplier aur Harvest cycle/timing customize kar sakte hain. Updates turant real-time save ho jate hain.</div>
+    <div class="notice">Owner Access: Is menu se aap bina code badle har crop ka Yield multiplier aur Harvest cycle/timing customize kar sakte hain. Updates turant real-time save ho jate hain.</div>
     <div class="form" style="margin-top:10px">
       <label class="muted">Select Crop to Configure:</label>
       <select id="cfgCropSelect" onchange="loadCropConfigToForm()"></select>
@@ -294,9 +294,11 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 <div class="card owner-only"><h3>🔐 Owner Passcode</h3><div class="form"><input id="setNewPin" type="password" placeholder="Enter New Owner Passcode"><button type="button" class="primary" onclick="updateOwnerPin()">Update Passcode</button></div></div>
 <div class="card"><h3>☁️ Cloud Sync</h3><div id="cloudStatus" class="notice">Firebase project is built in. Enable Authentication + Firestore in Firebase Console, then sign in.</div><div class="form"><input id="cloudFarmId" placeholder="Farm ID (same on every phone)" value="himalyan-hydrogreens"><textarea id="cloudConfig" placeholder="Paste Firebase Web App config JSON here"></textarea><input id="cloudEmail" type="email" placeholder="Cloud account email"><input id="cloudPassword" type="password" placeholder="Cloud account password"><button type="button" class="primary" onclick="saveCloudConfig()">Save & Connect Cloud</button><button type="button" onclick="cloudSignIn()">Sign In & Sync</button><button type="button" onclick="cloudSyncNow()">Sync Now</button><button type="button" onclick="cloudSignOut()">Cloud Sign Out</button></div></div>
 <div class="card"><h3>💾 Local Backup</h3><div class="actions"><button onclick="exportBackup()">Export Backup</button><label><button onclick="document.getElementById('backupFile').click()">Import Backup</button></label><input id="backupFile" class="hidden" type="file" accept="application/json" onchange="importBackup(this.files[0])"><button onclick="downloadAll()">Download All CSV</button></div></div>
+
+<!-- OWNER ONLY: PERMANENT DATA PURGE WITH AUTO-BACKUP -->
 <div class="card owner-only" style="border: 2px solid #ef4444; background:#fff8f8">
-  <h3 style="color:#b91c1c;margin-top:0">⚠️ Owner: Backup & Delete Past / Trial Data</h3>
-  <p class="muted" style="color:#7f1d1d">Naya season shuru karne ya purani trial entries delete karne ke liye yahan se action lein. <b>Pehle automatically pura database download hoga</b>, uske baad hi delete enable hoga.</p>
+  <h3 style="color:#b91c1c;margin-top:0">⚠️ Owner: Auto Backup & Delete All Data</h3>
+  <p class="muted" style="color:#7f1d1d">Naya season shuru karne ya purani trial entries delete karne ke liye yahan se action lein. Galti se data loss na ho, isliye <b>pehle automatically pura database download hoga</b>, uske baad hi delete enable hoga.</p>
   <button type="button" class="danger" style="width:100%;padding:12px;font-weight:bold" onclick="ownerBackupAndPurgeAll()">📥 Auto Backup & Purge Trial Data</button>
 </div>
 </section>
@@ -372,7 +374,6 @@ const VARS={
   'Other':['General']
 };
 
-// DEFAULT CONFIGURABLE HARVEST FORMULAS
 const DEFAULT_CROP_FORMULAS = {
   'Wild Rocket': { days: 35, window: 60, yieldVal: 1.5, basis: 'per_gm', note: '100g = 150kg over 3 cuts' },
   'Coltivata (Arugula)': { days: 35, window: 60, yieldVal: 1.5, basis: 'per_gm', note: '100g = 150kg over 3 cuts' },
@@ -511,7 +512,8 @@ function go(targetId, fromBackHistory = false){
       if(rb) rb.textContent = 'Role: ' + role;
     }
     
-    if(targetId==='finance' && role!=='owner'){
+    // RESTRICT OWNER-ONLY PANELS (FINANCE & CUSTOM FORMULAS)
+    if((targetId==='finance' || targetId==='formulaMgr') && role!=='owner'){
       toast('Owner only access');
       return;
     }
@@ -796,7 +798,7 @@ function unitModeChange(prefix){
   }
 }
 
-// DYNAMIC CONFIG-DRIVEN FORMULA ENGINE
+// DYNAMIC CONFIG-DRIVEN FORMULA ENGINE (UPDATED WITH ALL USER RATIOS)
 function calculateCropHarvest(crop, qty, unitMode){
   const cfgs = db.cropConfigs || DEFAULT_CROP_FORMULAS;
   const c = cfgs[crop] || { days: 50, window: 20, yieldVal: 1.0, basis: 'per_plant' };
@@ -806,15 +808,15 @@ function calculateCropHarvest(crop, qty, unitMode){
   let harvestWindow = c.window || 20;
   let weeklyRate = 0;
 
-  // 1. Wild Rocket / Coltivata (100 gm seed = 50 kg per harvest x 3 cuts = 150 kg total)
+  // 1. Wild Rocket / Coltivata (100 gm seed = 50 kg per cut x 3 cuts = 150 kg total)
   if(crop.includes('Wild Rocket') || crop.includes('Coltivata')){
     maturityDays = c.days || 35;
     if(unitMode === 'bunch'){
       estKg = qty * 0.075; // 25gm per cut x 3 cuts = 75gm total
     } else if(unitMode === 'weight_gm'){
-      estKg = qty * 1.5; // 100g = 150kg (1g = 1.5kg)
+      estKg = qty * (c.yieldVal || 1.5); // 100g = 150kg (1g = 1.5kg)
     } else if(unitMode === 'weight_kg'){
-      estKg = qty * 1500.0;
+      estKg = (qty * 1000) * (c.yieldVal || 1.5);
     } else {
       estKg = (qty / 10) * 0.075;
     }
@@ -1106,6 +1108,7 @@ function loadCropConfigToForm(){
 }
 
 function saveCropConfig(){
+  if(role!=='owner') return toast('Owner only access');
   const crop = v('cfgCropSelect');
   if(!crop) return toast('Select a crop');
   
@@ -1632,8 +1635,10 @@ async function ownerBackupAndPurgeAll(){
   if(!conf) return;
 
   const currentPin = db.ownerPin;
+  const currentConfigs = db.cropConfigs || DEFAULT_CROP_FORMULAS;
   db = emptyDB();
   db.ownerPin = currentPin;
+  db.cropConfigs = currentConfigs;
   persist();
 
   if(cloudReady && cloudFs && cloudUser){
