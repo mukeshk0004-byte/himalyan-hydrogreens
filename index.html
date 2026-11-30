@@ -12,18 +12,18 @@
 <header><button class="menu" onclick="drawer(true)">☰</button><h1>🌱 Himalyan Hydrogreens</h1><div id="roleBadge" class="role">Not logged in</div></header><div id="shade" class="shade" onclick="drawer(false)"></div><aside id="drawer" class="drawer"><div class="section">Farm Management</div><button onclick="go('dashboard')">🏠 Dashboard</button><button onclick="go('nursery')">🌱 Nursery</button><button onclick="go('field')">🌾 Open Field</button><button onclick="go('hydro')">💧 Hydroponic</button><button onclick="go('labour')">👷 Labour</button><button onclick="go('stock')">📦 Stock</button><button onclick="go('water')">🚰 Water</button><button onclick="go('harvest')">⚖️ Harvest Report</button><button class="owner-only" onclick="go('finance')">💰 Income & Expenses</button><button onclick="go('disease')">🩺 Disease Protection</button><button onclick="go('gallery')">🖼️ Crop Gallery</button><button onclick="go('reports')">📊 Reports</button><button onclick="go('settings')">⚙️ Settings</button><button class="install-btn" onclick="triggerInstallApp()">📲 Install Mobile App</button><button onclick="logout()">🚪 Logout</button></aside>
 <main>
 <section id="login" class="panel active"><div class="section">Farm Access</div><div class="card"><div class="form"><select id="loginRole"><option value="supervisor">Supervisor</option><option value="owner">Owner</option></select><input id="loginPin" type="password" inputmode="numeric" placeholder="Owner PIN (owner only)"><button class="primary" onclick="login()">Open App</button></div></div><div class="card" style="text-align:center"><button class="install-btn" style="width:100%" onclick="triggerInstallApp()">📲 Install App on Phone Home Screen</button></div></section>
-<section id="dashboard" class="panel"><button class="back" onclick="go('login')">← Back</button><div class="card"><h2>Farm Dashboard</h2><p class="muted">Click any KPI box to view details. Direct Sown Crops have a separate ledger.</p></div><div id="diseaseAlert"></div>
+<section id="dashboard" class="panel"><button class="back" onclick="go('login')">← Back</button><div class="card"><h2>Farm Dashboard</h2><p class="muted">Click any KPI box to view details. Direct Sown Crops have an isolated ledger.</p></div><div id="diseaseAlert"></div>
 <div class="grid">
   <div class="kpi kpi-emerald" onclick="go('field')">Transplanted Plants<b id="dAvail">0</b></div>
-  <div class="kpi kpi-amber" onclick="openDirectSownModal()">🌾 Direct Sown Crops<b id="dDirectCount">0 Batches</b><span class="muted" style="font-size:11px">Click for Yield & Days</span></div>
+  <div class="kpi kpi-amber" onclick="openDirectSownModal()">🌾 Direct Sown Crops<b id="dDirectCount">0 Batches</b><span class="muted" style="font-size:11px">Click for Yield & Age</span></div>
   <div class="kpi kpi-cyan" onclick="go('field')">Mature Plants<b id="dMature">0</b></div>
   <div class="kpi kpi-teal" onclick="go('harvest')">This Month Harvested<b id="dHarvest">0 kg</b></div>
   <div class="kpi kpi-purple" onclick="go('nursery')">Nursery Stock<b id="dNursery">0</b></div>
-  <div class="kpi kpi-rose" onclick="go('harvest')">Total Est. Harvest<b id="dExpected">0 kg</b></div>
+  <div class="kpi kpi-rose" onclick="go('harvest')">Expected Harvest<b id="dExpected">0 kg</b><span class="muted" style="font-size:10px">Transplants only</span></div>
 </div>
 <div class="section">Today's Manpower — Site Wise</div><div id="dManpower" class="card" onclick="go('labour')"></div><div class="section">Today's Nursery Activities & Seedlings (Site Wise)</div><div id="dNurAct" class="card" onclick="go('nursery')"></div><div class="section">Today's Open Field Activities (Site Wise)</div><div id="dFieldAct" class="card" onclick="go('field')"></div><div class="section">Today's Hydroponic Activities (Site Wise)</div><div id="dHydroAct" class="card" onclick="go('hydro')"></div><div class="section">Expected Harvest Breakdown (Site Wise)</div><div id="dBreakdown" class="card"></div><div class="section">Recent Photos (Last 7 Days)</div><div id="dGalleryPreview" class="card"></div></section>
 <section id="nursery" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🌱 Nursery</div><div class="tabs"><button id="ntSeed" class="active" onclick="nurTab('seed')">Seedling</button><button id="ntMort" onclick="nurTab('mort')">Plants / Mortality</button><button id="ntAct" onclick="nurTab('act')">Daily Activity</button></div>
-<div id="nurSeed" class="card"><div class="notice">Seedling batch is entered once. The same batch is used for mortality update. Direct seeding crops like Lahsun or Matar can be logged directly in Open Field / Hydroponic.</div><div class="form"><input id="nDate" type="date"><select id="nCrop" onchange="updateVarieties('nVar',this.value)"></select><select id="nVar"></select><input id="nBrand" placeholder="Seed brand (optional)"><input id="nSite" placeholder="Site (optional / supervisor site)"><input id="nQty" type="number" min="1" placeholder="Seedling quantity"><button class="primary" onclick="saveSeed()">Save Seedling</button></div><div class="actions" style="margin:10px 0"><button onclick="downloadNurseryLifecycleReport()">Download Full Nursery Report (CSV)</button></div><div class="section">Seedling Batches (Up to 45 Days Old)</div><div id="seedList"></div></div>
+<div id="nurSeed" class="card"><div class="notice">Seedling batch is entered once. The same batch appears in Plants / Mortality tab. Direct seeding crops like Lahsun or Matar can be logged directly in Open Field / Hydroponic.</div><div class="form"><input id="nDate" type="date"><select id="nCrop" onchange="updateVarieties('nVar',this.value)"></select><select id="nVar"></select><input id="nBrand" placeholder="Seed brand (optional)"><input id="nSite" placeholder="Site (optional / supervisor site)"><input id="nQty" type="number" min="1" placeholder="Seedling quantity"><button class="primary" onclick="saveSeed()">Save Seedling</button></div><div class="actions" style="margin:10px 0"><button onclick="downloadNurseryLifecycleReport()">Download Full Nursery Report (CSV)</button></div><div class="section">Seedling Batches (Up to 45 Days Old)</div><div id="seedList"></div></div>
 <div id="nurMort" class="card hidden"><div class="notice">Select pending batch to enter mortality. Once saved, it will lock and clear from pending list.</div><div class="section">Pending Seedling Batches for Mortality</div><div id="mortBatches" class="list"></div><div id="mortForm" class="card hidden" style="border:2px solid #176b45;margin-top:10px"><div class="section" style="margin-top:0">Update Mortality for Selected Batch</div><div class="form"><input id="mSeedId" type="hidden"><input id="mBatchInfo" disabled style="font-weight:bold;background:#eef8f2"><input id="mSeedQty" disabled><input id="mDate" type="date"><input id="mMort" type="number" min="0" placeholder="Enter Mortality Quantity"><select id="mReason"><option>Natural mortality</option><option>Disease</option><option>Weak seedlings</option><option>Transplant damage</option><option>Other</option></select><input id="mHealthy" disabled placeholder="Healthy Plants"><div class="actions"><button class="primary" onclick="saveMortality()">Save & Lock Batch</button><button onclick="cancelMortForm()">Cancel</button></div></div></div><div class="section" style="margin-top:16px">Available Nursery Stock</div><div id="nurStockTable"></div></div>
 <div id="nurAct" class="card hidden"><div class="form"><input id="naDate" type="date"><input id="naSite" placeholder="Site"><select id="naType"><option>Spray</option><option>Drenching</option><option>Irrigation</option><option>Other</option></select><textarea id="naNote" placeholder="Details"></textarea><button class="primary" onclick="saveObj('nurseryActivities',{date:v('naDate'),site:v('naSite'),activity:v('naType'),details:v('naNote')},'Nursery activity saved')">Save Activity</button></div><div class="actions"><button onclick="downloadCSV('nurseryActivities')">Download Daily/Monthly CSV</button></div><div id="nurActList" class="list"></div></div></section>
 <section id="field" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🌾 Open Field</div><div class="tabs"><button id="ft1" class="active" onclick="fieldTab('t')">Transplant / Sowing</button><button id="ft2" onclick="fieldTab('h')">Harvest</button><button id="ft3" onclick="fieldTab('a')">Daily Activities</button></div>
@@ -165,18 +165,6 @@ const CROPS=[
   'Coriander (Dhaniya)',
   'Cucumber',
   'Other'
-];
-
-const DIRECT_SEEDING_CROPS=[
-  'Garlic (Lahsun)',
-  'Garden Peas (Matar)',
-  'Wild Rocket',
-  'Coltivata (Arugula)',
-  'Pole Beans',
-  'Radish (Mooli)',
-  'Carrot (Gajar)',
-  'Spinach (Palak)',
-  'Coriander (Dhaniya)'
 ];
 
 const VARS={
@@ -376,12 +364,12 @@ function updateVarieties(id,crop){const s=document.getElementById(id);if(!s)retu
 function saveObj(k,o,msg){if(!o.date)o.date=today();if(!add(k,o))return;toast(msg);render()}
 function nurTab(t){['seed','mort','act'].forEach(x=>{document.getElementById('nur'+x[0].toUpperCase()+x.slice(1)).classList.toggle('hidden',x!==t);document.getElementById('nt'+(x==='seed'?'Seed':x==='mort'?'Mort':'Act')).classList.toggle('active',x===t)});render()}
 
-function nurseryStock(variety,ready=false){let total=0;db.nursery.forEach(b=>{if(b.variety!==variety)return;const m=db.nurseryMortality.find(x=>x.seedlingId===b.id);if(!m)return;const age=Math.floor((new Date(today())-new Date(b.date))/86400000);if(ready&&age<30)return;const used=db.fieldTransplants.filter(x=>x.nurseryBatchId===b.id).reduce((a,x)=>a+x.plants,0)+db.hydroTransplants.filter(x=>x.nurseryBatchId===b.id).reduce((a,x)=>a+x.plants,0);total+=Math.max(0,m.healthy-used)});return total}
+function nurseryStock(variety,ready=false){let total=0;db.nursery.forEach(b=>{if(b.variety!==variety)return;const m=db.nurseryMortality.find(x=>String(x.seedlingId)===String(b.id));if(!m)return;const age=Math.floor((new Date(today())-new Date(b.date))/86400000);if(ready&&age<30)return;const used=db.fieldTransplants.filter(x=>String(x.nurseryBatchId)===String(b.id)).reduce((a,x)=>a+x.plants,0)+db.hydroTransplants.filter(x=>String(x.nurseryBatchId)===String(b.id)).reduce((a,x)=>a+x.plants,0);total+=Math.max(0,m.healthy-used)});return total}
 
 function openMortalityForm(sid){
-  const b=db.nursery.find(x=>x.id===sid);
+  const b=db.nursery.find(x=>String(x.id)===String(sid));
   if(!b)return toast('Batch not found');
-  document.getElementById('mSeedId').value=sid;
+  document.getElementById('mSeedId').value=String(b.id);
   document.getElementById('mBatchInfo').value=`${b.crop} - ${b.variety} (${b.date}) | Site: ${b.site||'General'}`;
   document.getElementById('mSeedQty').value='Seedlings Sown: '+b.qty;
   document.getElementById('mDate').value=today();
@@ -400,12 +388,22 @@ function cancelMortForm(){
   document.getElementById('mortForm').classList.add('hidden');
 }
 
-function saveSeed(){const date=v('nDate')||today(),qty=n('nQty');if(!qty)return toast('Seedling quantity required');if(date>today())return toast('Future date not allowed');if(!add('nursery',{date,crop:v('nCrop'),variety:v('nVar'),brand:v('nBrand'),site:v('nSite')||'General',qty,locked:false}))return;document.getElementById('nQty').value='';document.getElementById('nBrand').value='';document.getElementById('nSite').value='';toast('Seedling saved');render()}
+function saveSeed(){
+  const date=v('nDate')||today(),qty=n('nQty');
+  if(!qty)return toast('Seedling quantity required');
+  if(date>today())return toast('Future date not allowed');
+  if(!add('nursery',{date,crop:v('nCrop'),variety:v('nVar'),brand:v('nBrand'),site:v('nSite')||'General',qty,locked:false}))return;
+  document.getElementById('nQty').value='';
+  document.getElementById('nBrand').value='';
+  document.getElementById('nSite').value='';
+  toast('Seedling saved! Pending for Mortality update.');
+  render();
+}
 
 function saveMortality(){
-  const sid=v('mSeedId'),b=db.nursery.find(x=>x.id===sid);
+  const sid=String(v('mSeedId')),b=db.nursery.find(x=>String(x.id)===sid);
   if(!b)return toast('Select batch');
-  if(db.nurseryMortality.some(x=>x.seedlingId===sid))return toast('Batch is already locked');
+  if(db.nurseryMortality.some(x=>String(x.seedlingId)===sid))return toast('Batch is already locked');
   const mortality=n('mMort');
   if(mortality<0||mortality>b.qty)return toast('Mortality must be between 0 and '+b.qty);
   const healthy=b.qty-mortality;
@@ -417,9 +415,18 @@ function saveMortality(){
   render();
 }
 
-function editSeed(idv){const b=db.nursery.find(x=>x.id===idv);if(!b||b.locked)return toast('This batch is locked');if(b.date!==today())return toast('Only same-day editing allowed');const qty=prompt('Seedling quantity',b.qty);if(qty===null)return;const q=Number(qty);if(!q||q<1)return toast('Invalid quantity');b.qty=q;b.brand=prompt('Seed brand',b.brand||'')??b.brand;if(update('nursery',b)){toast('Seedling updated');render()}}
+function editSeed(idv){const b=db.nursery.find(x=>String(x.id)===String(idv));if(!b||b.locked)return toast('This batch is locked');if(b.date!==today())return toast('Only same-day editing allowed');const qty=prompt('Seedling quantity',b.qty);if(qty===null)return;const q=Number(qty);if(!q||q<1)return toast('Invalid quantity');b.qty=q;b.brand=prompt('Seed brand',b.brand||'')??b.brand;if(update('nursery',b)){toast('Seedling updated');render()}}
 
-function findBatch(vr,qty){for(const b of db.nursery){if(b.variety!==vr)continue;const m=db.nurseryMortality.find(x=>x.seedlingId===b.id);if(!m||Math.floor((new Date(today())-new Date(b.date))/86400000)<30)continue;const used=db.fieldTransplants.filter(x=>x.nurseryBatchId===b.id).reduce((a,x)=>a+x.plants,0)+db.hydroTransplants.filter(x=>x.nurseryBatchId===b.id).reduce((a,x)=>a+x.plants,0);if(m.healthy-used>=qty)return b}return null}
+function findBatch(vr,qty){
+  for(const b of db.nursery){
+    if(b.variety!==vr)continue;
+    const m=db.nurseryMortality.find(x=>String(x.seedlingId)===String(b.id));
+    if(!m||Math.floor((new Date(today())-new Date(b.date))/86400000)<30)continue;
+    const used=db.fieldTransplants.filter(x=>String(x.nurseryBatchId)===String(b.id)).reduce((a,x)=>a+x.plants,0)+db.hydroTransplants.filter(x=>String(x.nurseryBatchId)===String(b.id)).reduce((a,x)=>a+x.plants,0);
+    if(m.healthy-used>=qty)return b;
+  }
+  return null;
+}
 
 /* UNIT SELECTION LOGIC */
 function fieldMethodChange(){
@@ -457,17 +464,16 @@ function unitModeChange(prefix){
   const mode = v(prefix+'UnitMode');
   const inp = document.getElementById(prefix+'Qty');
   if(mode==='weight'){
-    inp.placeholder = 'Seed Weight (e.g. 50 kg or 2.5 kg)';
+    inp.placeholder = 'Seed Weight in kg (e.g. 50 kg or 2.5 kg)';
   } else {
     inp.placeholder = 'Seed Count (Numbers, e.g. 1500 seeds)';
   }
 }
 
-// CROP HARVEST FORMULA LOGIC
+// CROP HARVEST FORMULA LOGIC (DEDICATED FOR DIRECT SOWING MODAL)
 function calculateCropHarvest(crop, qty, unitMode){
   let ratio = 1;
   let maturityDays = 60;
-  let unit = 'kg';
 
   if(crop.includes('Garlic')){
     maturityDays = 150;
@@ -483,7 +489,6 @@ function calculateCropHarvest(crop, qty, unitMode){
     ratio = (unitMode==='weight') ? 8.0 : 0.03;
   } else if(crop.includes('Mooli') || crop.includes('Radish')){
     maturityDays = 45;
-    // Hybrid mooli approx 250g per seed
     ratio = (unitMode==='weight') ? 35.0 : 0.25;
   } else if(crop.includes('Carrot')){
     maturityDays = 85;
@@ -491,16 +496,9 @@ function calculateCropHarvest(crop, qty, unitMode){
   } else if(crop.includes('Beans')){
     maturityDays = 65;
     ratio = (unitMode==='weight') ? 12.0 : 0.08;
-  } else if(crop.includes('Tomato')){
-    maturityDays = 75;
-    ratio = 4.0; // 4kg per plant
-  } else if(crop.includes('Capsicum') || crop.includes('Bell Pepper')){
-    maturityDays = 70;
-    ratio = 2.5; // 2.5kg per plant
   } else {
-    // Default leafy greens (Lettuce, Kale)
-    maturityDays = 40;
-    ratio = 0.15; // 150g head
+    maturityDays = 50;
+    ratio = (unitMode==='weight') ? 5.0 : 0.15;
   }
 
   const estKg = (qty * ratio);
@@ -668,7 +666,7 @@ function mature(){
 
 function runningExpenses(){const m=month(),rows=[];db.stock.filter(x=>x.type==='OUT'&&x.running&&x.date.startsWith(m)).forEach(x=>rows.push({date:x.date,head:x.category||'Stock Consumption',item:x.item,amount:x.qty*x.rate}));db.finance.filter(x=>x.type==='Expense'&&x.date.startsWith(m)).forEach(x=>rows.push({date:x.date,head:x.category||'Other',item:x.note||'',amount:x.amount}));db.labour.filter(x=>x.date.startsWith(m)).forEach(x=>{if(x.type==='daily')rows.push({date:x.date,head:'Labour',item:x.name,amount:x.wage});});return rows}
 
-/* DIRECT SOWN MODAL DISPLAY */
+/* DIRECT SOWN MODAL DISPLAY (ISOLATED LEDGER & FORMULA) */
 function openDirectSownModal(){
   const directBatches = [...db.fieldTransplants, ...db.hydroTransplants].filter(x=>x.method==='direct').reverse();
   const modal = document.getElementById('directSownModal');
@@ -678,7 +676,7 @@ function openDirectSownModal(){
     cont.innerHTML = '<p class="muted">No direct sown batches logged yet.</p>';
   } else {
     const todayD = new Date(today());
-    let h = '<table class="table"><tr><th>Date / Site</th><th>Crop & Variety</th><th>Sown Qty</th><th>Age</th><th>Est. Yield</th></tr>';
+    let h = '<table class="table"><tr><th>Date / Site</th><th>Crop & Variety</th><th>Sown Qty</th><th>Age / Cycle</th><th>Est. Harvest</th></tr>';
     directBatches.forEach(b=>{
       const age = Math.floor((todayD - new Date(b.date))/86400000);
       const calc = calculateCropHarvest(b.crop||'', b.plants||0, b.unitMode||'weight');
@@ -711,7 +709,7 @@ function render(){
   const stock=CROPS.reduce((a,c)=>(VARS[c]||[]).reduce((s,vv)=>s+nurseryStock(vv,false),a),0);
   const m=mature();
 
-  // 1. Available Plants KPI: Only includes Transplants (Excludes Direct Seeding)
+  // 1. Available Plants KPI: Excludes Direct Seeding
   const availTransplants=[...db.fieldTransplants,...db.hydroTransplants].filter(x=>x.method!=='direct');
   const avail=[...availTransplants].reduce((a,x)=>a+x.plants,0)-[...db.fieldHarvests,...db.hydroHarvests].reduce((a,x)=>a+x.plants,0);
   
@@ -719,12 +717,8 @@ function render(){
   const directBatches=[...db.fieldTransplants,...db.hydroTransplants].filter(x=>x.method==='direct');
   document.getElementById('dDirectCount').textContent = directBatches.length + ' Batches';
 
-  // 3. Expected Harvest: Transplants (0.15kg) + Direct Crops (Custom Formulas)
-  let totalEstHarvestKg = m * 0.15;
-  directBatches.forEach(b=>{
-    const calc = calculateCropHarvest(b.crop||'', b.plants||0, b.unitMode||'weight');
-    totalEstHarvestKg += calc.estKg;
-  });
+  // 3. Expected Harvest: Transplants ONLY (Direct Sown excluded)
+  const totalEstHarvestKg = m * 0.15;
 
   document.getElementById('dAvail').textContent=Math.max(0, avail);
   document.getElementById('dMature').textContent=m;
@@ -816,9 +810,10 @@ function render(){
     expTableHtml+='<tr><td colspan="5" class="muted">No active standing crops</td></tr>';
   } else {
     expRows.forEach(r=>{
-      const calc = (r.method==='direct') ? calculateCropHarvest(r.crop||'', r.qty, r.unitMode) : { estKg: (r.qty*0.15) };
-      const methodLabel = r.method==='direct'?'<span class="badge badge-direct">Direct Sown</span>':r.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
-      const unitText = (r.method==='direct' && r.unitMode==='weight') ? ' kg' : ' plants';
+      const isDirect = (r.method==='direct');
+      const calc = isDirect ? calculateCropHarvest(r.crop||'', r.qty, r.unitMode) : { estKg: (r.qty*0.15) };
+      const methodLabel = isDirect?'<span class="badge badge-direct">Direct Sown</span>':r.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
+      const unitText = (isDirect && r.unitMode==='weight') ? ' kg' : ' plants';
       expTableHtml+=`<tr><td><b>${esc(r.site)}</b></td><td>${esc(r.crop)} (${esc(r.plant)})</td><td>${methodLabel}</td><td>${r.qty}${unitText}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
     });
   }
@@ -834,12 +829,12 @@ function render(){
   const todayD=new Date(today());
   const activeSeeds=db.nursery.filter(x=>{const age=Math.floor((todayD-new Date(x.date))/86400000);return age<=45}).sort((a,b)=>b.date.localeCompare(a.date));
   let nTableHtml='<div class="table-container"><table class="table"><tr><th>Date</th><th>Plant</th><th>Variety</th><th>Sown</th><th>Mortality</th><th>Available</th><th>Action</th></tr>';
-  if(!activeSeeds.length){nTableHtml+='<tr><td colspan="7" class="muted">No batches within 45 days</td></tr>'}else{activeSeeds.forEach(x=>{const m=db.nurseryMortality.find(y=>y.seedlingId===x.id);const mort=m?m.mortality:0;const used=db.fieldTransplants.filter(z=>z.nurseryBatchId===x.id).reduce((a,z)=>a+z.plants,0)+db.hydroTransplants.filter(z=>z.nurseryBatchId===z.id).reduce((a,z)=>a+z.plants,0);const avail=m?Math.max(0,m.healthy-used):(x.qty-mort);nTableHtml+=`<tr><td>${x.date}</td><td>${esc(x.crop)}</td><td>${esc(x.variety)}</td><td>${x.qty}</td><td>${m?m.mortality:'-'}</td><td><b>${avail}</b></td><td>${!x.locked&&x.date===today()?`<button onclick="editSeed('${x.id}')">Edit</button>`:m?'🔒 Locked':'-'}</td></tr>`})}
+  if(!activeSeeds.length){nTableHtml+='<tr><td colspan="7" class="muted">No batches within 45 days</td></tr>'}else{activeSeeds.forEach(x=>{const m=db.nurseryMortality.find(y=>String(y.seedlingId)===String(x.id));const mort=m?m.mortality:0;const used=db.fieldTransplants.filter(z=>String(z.nurseryBatchId)===String(x.id)).reduce((a,z)=>a+z.plants,0)+db.hydroTransplants.filter(z=>String(z.nurseryBatchId)===String(x.id)).reduce((a,z)=>a+z.plants,0);const avail=m?Math.max(0,m.healthy-used):(x.qty-mort);nTableHtml+=`<tr><td>${x.date}</td><td>${esc(x.crop)}</td><td>${esc(x.variety)}</td><td>${x.qty}</td><td>${m?m.mortality:'-'}</td><td><b>${avail}</b></td><td>${!x.locked&&x.date===today()?`<button onclick="editSeed('${x.id}')">Edit</button>`:m?'🔒 Locked':'-'}</td></tr>`})}
   nTableHtml+='</table></div>';
   document.getElementById('seedList').innerHTML=nTableHtml;
 
-  // Nursery - Pending Mortality Batches ONLY
-  const pendingMortBatches=db.nursery.filter(x=>!db.nurseryMortality.some(y=>y.seedlingId===x.id)).reverse();
+  // Nursery - Pending Mortality Batches (ROBUST STRING MATCHING)
+  const pendingMortBatches=db.nursery.filter(x=>!db.nurseryMortality.some(y=>String(y.seedlingId)===String(x.id))).reverse();
   document.getElementById('mortBatches').innerHTML=pendingMortBatches.length?pendingMortBatches.map(x=>`
     <div class="item" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div>
@@ -857,7 +852,7 @@ function render(){
     const avail=nurseryStock(vr,false);
     if(avail>0){
       hasStock=true;
-      const bList=db.nursery.filter(b=>b.variety===vr && db.nurseryMortality.some(m=>m.seedlingId===b.id)).sort((a,b)=>a.date.localeCompare(b.date));
+      const bList=db.nursery.filter(b=>b.variety===vr && db.nurseryMortality.some(m=>String(m.seedlingId)===String(b.id))).sort((a,b)=>a.date.localeCompare(b.date));
       let readyDateStr='Ready Now';
       if(bList.length){
         const sDate=new Date(bList[0].date);
@@ -879,9 +874,10 @@ function render(){
   } else {
     hydroTrans.forEach(t=>{
       const tD=new Date(t.date);
-      const calc = (t.method==='direct') ? calculateCropHarvest(t.crop||'', t.plants||0, t.unitMode||'weight') : { estKg: (t.plants * 0.15), maturityDays: 40 };
+      const isDirect = (t.method==='direct');
+      const calc = isDirect ? calculateCropHarvest(t.crop||'', t.plants||0, t.unitMode||'weight') : { estKg: (t.plants * 0.15), maturityDays: 40 };
       const expD=new Date(tD.getTime() + calc.maturityDays*86400000).toISOString().slice(0,10);
-      const methodBadge = t.method==='direct'?'<span class="badge badge-direct">Direct</span>':t.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
+      const methodBadge = isDirect?'<span class="badge badge-direct">Direct</span>':t.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
       htTableHtml+=`<tr><td>${esc(t.site||'Site 1')}</td><td><b>${esc(t.tunnel)}</b></td><td>${esc(t.variety)} (${t.plants})</td><td>${methodBadge}</td><td>${t.date}</td><td>${expD}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
     });
   }
@@ -905,26 +901,30 @@ function render(){
   // Activity & lists
   document.getElementById('nurActList').innerHTML=db.nurseryActivities.slice().reverse().map(x=>`<div class="item"><b>${esc(x.activity)}</b> • ${esc(x.site||'General')}<br>${x.date} • ${esc(x.details)}</div>`).join('')||'<span class="muted">No activities</span>';
   
+  // RECENT RECORDS LIST (FIELD)
   const fl=[
     ...db.fieldTransplants.slice().reverse().map(x=>{
-      const tag = x.method==='direct'?'[Direct Seeding] ':x.method==='purchased'?'[Purchased Paudh] ':'';
-      const unitText = (x.method==='direct' && x.unitMode==='weight') ? ' kg' : ' plants/seeds';
-      return `<div class="item"><b>${tag}Transplant/Sowing</b> • ${esc(x.field)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • ${x.plants}${unitText} ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
+      const isDirect = (x.method==='direct');
+      const tag = isDirect?'[Direct Seeding] ':x.method==='purchased'?'[Purchased Paudh] ':'[Nursery Shift] ';
+      const unitText = (isDirect && x.unitMode==='weight') ? ' kg' : ' plants';
+      return `<div class="item"><b>${tag}Sowing/Transplant</b> • ${esc(x.field)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • Qty: <b>${x.plants}${unitText}</b> ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
     }),
-    ...db.fieldHarvests.slice().reverse().map(x=>`<div class="item"><b>Harvest</b> • ${esc(x.field)} • ${esc(x.variety)}<br>${x.date} • ${x.plants} units • ${x.kg||0} kg</div>`),
+    ...db.fieldHarvests.slice().reverse().map(x=>`<div class="item"><b>Harvest</b> • ${esc(x.field)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • ${x.plants} units • ${x.kg||0} kg</div>`),
     ...db.fieldActivities.slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)}</b> • ${esc(x.field)}<br>${x.date} • ${esc(x.note)}</div>`)
   ];
-  document.getElementById('fieldList').innerHTML=fl.join('')||'<span class="muted">No records</span>';
+  document.getElementById('fieldList').innerHTML=fl.join('')||'<span class="muted">No records yet</span>';
   
+  // RECENT RECORDS LIST (HYDRO)
   const hl=[
     ...db.hydroTransplants.slice().reverse().map(x=>{
-      const tag = x.method==='direct'?'[Direct Sown] ':x.method==='purchased'?'[Purchased Paudh] ':'';
-      const unitText = (x.method==='direct' && x.unitMode==='weight') ? ' kg' : ' plants';
-      return `<div class="item"><b>${tag}Transplant</b> • ${esc(x.tunnel)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • ${x.plants}${unitText} ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
+      const isDirect = (x.method==='direct');
+      const tag = isDirect?'[Direct Sown] ':x.method==='purchased'?'[Purchased Paudh] ':'[Nursery Shift] ';
+      const unitText = (isDirect && x.unitMode==='weight') ? ' kg' : ' plants';
+      return `<div class="item"><b>${tag}Transplant</b> • ${esc(x.tunnel)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • Qty: <b>${x.plants}${unitText}</b> ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
     }),
     ...db.hydroActivities.slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)}</b> • ${esc(x.section||'Tunnel')}<br>${x.date} • ${esc(x.note)}</div>`)
   ];
-  document.getElementById('hydroList').innerHTML=hl.join('')||'<span class="muted">No records</span>';
+  document.getElementById('hydroList').innerHTML=hl.join('')||'<span class="muted">No records yet</span>';
 
   // Labour
   const lm={};
@@ -960,9 +960,9 @@ function downloadNurseryLifecycleReport(){
   const rows=seedlings.map(s=>{
     const sDate=s.date?new Date(s.date):null;
     const sid=String(s.id);
-    const m=db.nurseryMortality.find(x=>x.seedlingId===sid);
+    const m=db.nurseryMortality.find(x=>String(x.seedlingId)===sid);
     const mort=m?m.mortality:0;
-    const trans=[...db.fieldTransplants.filter(t=>t.nurseryBatchId===sid),...db.hydroTransplants.filter(t=>t.nurseryBatchId===sid)];
+    const trans=[...db.fieldTransplants.filter(t=>String(t.nurseryBatchId)===sid),...db.hydroTransplants.filter(t=>String(t.nurseryBatchId)===sid)];
     const transCount=trans.reduce((a,b)=>a+(b.plants||0),0);
     const firstTransDate=trans.length&&trans[0].date?trans[0].date:'-';
     let ageTrans='-';
