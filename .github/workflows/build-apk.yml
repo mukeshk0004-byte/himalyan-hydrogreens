@@ -2,92 +2,45 @@ name: Build Original UI APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Set up Java
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java JDK
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: 'zulu'
           java-version: '17'
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          channel: 'stable'
+          node-version: '20'
 
-      - name: Build Webview Android App
+      - name: Install Cordova & Dependencies
         run: |
-          flutter create webapp --org=com.himalyan --project-name=himalyan_hydrogreens
-          cd webapp
-          flutter pub add webview_flutter
-          
-          mkdir -p assets
-          cp ../index.html assets/index.html
-          [ -d ../css ] && cp -r ../css assets/ || true
-          [ -d ../js ] && cp -r ../js assets/ || true
-
-          sed -i '/flutter:/a \  assets:\n    - assets/\n    - assets/index.html' pubspec.yaml
-
-          cat << 'EOF' > lib/main.dart
-          import 'package:flutter/material.dart';
-          import 'package:webview_flutter/webview_flutter.dart';
-
-          void main() {
-            WidgetsFlutterBinding.ensureInitialized();
-            runApp(const MaterialApp(
-              debugShowCheckedModeBanner: false,
-              home: FarmOriginalApp(),
-            ));
-          }
-
-          class FarmOriginalApp extends StatefulWidget {
-            const FarmOriginalApp({super.key});
-            @override
-            State<FarmOriginalApp> createState() => _FarmOriginalAppState();
-          }
-
-          class _FarmOriginalAppState extends State<FarmOriginalApp> {
-            late final WebViewController _controller;
-
-            @override
-            void initState() {
-              super.initState();
-              _controller = WebViewController()
-                ..setJavaScriptMode(JavaScriptMode.unrestricted)
-                ..loadFlutterAsset('assets/index.html');
-            }
-
-            @override
-            Widget build(BuildContext context) {
-              return PopScope(
-                canPop: false,
-                onPopInvokedWithResult: (didPop, result) async {
-                  if (await _controller.canGoBack()) {
-                    _controller.goBack();
-                  }
-                },
-                child: Scaffold(
-                  body: SafeArea(
-                    child: WebViewWidget(controller: _controller),
-                  ),
-                ),
-              );
-            }
-          }
-          EOF
-
-          flutter build apk --release --no-tree-shake-icons
-          cp build/app/outputs/flutter-apk/app-release.apk ../app-release.apk
+          npm install -g cordova
+          mkdir app-build
+          cd app-build
+          cordova create hhApp com.himalayan.hydrogreens HimalayanHydrogreens
+          cd hhApp
+          rm -rf www/*
+          cp -r ../../* www/ || true
+          # Remove git and workflow folders from www
+          rm -rf www/.git www/.github www/app-build
+          cordova platform add android@12.0.1
+          cordova build android --release || cordova build android
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: himalyan-hydrogreens-app
-          path: app-release.apk
+          name: Himalayan-Hydrogreens-App
+          path: app-build/hhApp/platforms/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: warn
