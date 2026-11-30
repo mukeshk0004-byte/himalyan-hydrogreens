@@ -5,7 +5,7 @@
 .section{font-size:17px;font-weight:700;margin:14px 0 8px}.form{display:grid;gap:8px}.form input,.form select,.form textarea{width:100%;padding:10px;border:1px solid #cfded5;border-radius:9px;font-size:14px;background:#fff}.form textarea{min-height:75px}button{padding:10px 12px;border-radius:9px;border:1px solid #cfded5;background:#fff;color:#18352a;font-weight:700;cursor:pointer}button.primary{background:#176b45;color:#fff;border-color:#176b45}button.install-btn{background:#0d9488;color:#fff;border-color:#0d9488}button.danger{color:#a22;background:#fff0f0}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:9px}.tabs button.active{background:#176b45;color:#fff}.list{display:grid;gap:7px}.item{background:#fff;border:1px solid #dce9e1;border-radius:11px;padding:10px}.muted{color:#718078;font-size:12px}.hidden{display:none!important}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.notice{padding:9px;background:#eef8f2;border-left:4px solid #176b45;border-radius:7px;font-size:12px}.warn{padding:9px;background:#fff7e8;border-left:4px solid #c98200;border-radius:7px;font-size:12px}.table-container{width:100%;overflow-x:auto}.table{width:100%;border-collapse:collapse;font-size:11px}.table th,.table td{padding:7px 6px;border-bottom:1px solid #e5ece8;text-align:left}.table th{background:#eef8f2;font-weight:700}.toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#18352a;color:#fff;padding:9px 14px;border-radius:20px;z-index:10000;display:none}.drawer{position:fixed;top:0;bottom:0;left:0;width:290px;background:#fff;z-index:99999;padding:14px;transform:translateX(-105%);transition:.2s;overflow:auto;box-shadow:4px 0 18px #0002}.drawer.open{transform:none}.drawer button{display:block;width:100%;text-align:left;margin:5px 0}.shade{display:none;position:fixed;inset:0;background:#0005;z-index:99998}.shade.open{display:block}.back{display:inline-block;margin-bottom:8px}
 .bottom{position:fixed;bottom:0;left:0;right:0;background:#ffffff;border-top:2px solid #dce9e1;z-index:9999;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 2px 10px;box-shadow:0 -3px 12px rgba(0,0,0,0.12);pointer-events:auto}
 .bottom button{border:0;background:transparent;padding:6px 2px;font-size:12px;cursor:pointer;pointer-events:auto;-webkit-user-select:none;user-select:none;touch-action:manipulation;font-weight:bold}
-.bottom button.active{background:#e7f4ec;color:#176b45;border-radius:8px}.badge{display:inline-block;padding:3px 7px;border-radius:15px;background:#e7f4ec;font-size:11px}.badge-direct{background:#fef3c7;color:#92400e}.badge-purchased{background:#e0f2fe;color:#0369a1}.alert{border-left:4px solid #ef4444;background:#fff5f5}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:6px}.gallery-thumb{width:100%;height:95px;object-fit:cover;border-radius:8px;border:1px solid #dce9e1}@media(max-width:520px){.row{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.tabs{grid-template-columns:1fr 1fr 1fr}}
+.bottom button.active{background:#e7f4ec;color:#176b45;border-radius:8px}.badge{display:inline-block;padding:3px 7px;border-radius:15px;background:#e7f4ec;font-size:11px}.badge-direct{background:#fef3c7;color:#92400e}.badge-purchased{background:#e0f2fe;color:#0369a1}.alert{border-left:5px solid #ef4444;background:#fff5f5}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:6px}.gallery-thumb{width:100%;height:95px;object-fit:cover;border-radius:8px;border:1px solid #dce9e1}@media(max-width:520px){.row{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.tabs{grid-template-columns:1fr 1fr 1fr}}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:999999;display:flex;align-items:center;justify-content:center;padding:12px}
 .modal-card{background:#fff;border-radius:16px;max-width:600px;width:100%;max-height:85vh;overflow-y:auto;padding:18px;box-shadow:0 10px 25px rgba(0,0,0,0.3)}
 </style><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script></head><body>
@@ -14,10 +14,9 @@
 <section id="login" class="panel active"><div class="section">Farm Access</div><div class="card"><div class="form"><select id="loginRole"><option value="supervisor">Supervisor</option><option value="owner">Owner</option></select><input id="loginPin" type="password" inputmode="numeric" placeholder="Owner PIN (owner only)"><button class="primary" onclick="login()">Open App</button></div></div><div class="card" style="text-align:center"><button class="install-btn" style="width:100%" onclick="triggerInstallApp()">📲 Install App on Phone Home Screen</button></div></section>
 <section id="dashboard" class="panel"><button class="back" onclick="go('login')">← Back</button><div class="card"><h2>Farm Dashboard</h2><p class="muted">Click any KPI box to view details. Direct Sown Crops have an isolated ledger.</p></div>
 
-<!-- 1. DASHBOARD DISEASE ALERT BOX -->
+<!-- DASHBOARD DISEASE ALERT BOX -->
 <div id="diseaseAlert" class="card" style="margin-bottom:12px"></div>
 
-<!-- 2. DASHBOARD KPI CARDS -->
 <div class="grid">
   <div class="kpi kpi-emerald" onclick="go('field')">Transplanted Plants<b id="dAvail">0</b></div>
   <div class="kpi kpi-amber" onclick="openDirectSownModal()">🌾 Direct Sown Crops<b id="dDirectCount">0 Batches</b><span class="muted" style="font-size:11px">Click for Yield & Age</span></div>
@@ -27,7 +26,6 @@
   <div class="kpi kpi-rose" onclick="go('harvest')">Expected Harvest<b id="dExpected">0 kg</b><span class="muted" style="font-size:10px">Transplants only</span></div>
 </div>
 
-<!-- 3. DASHBOARD RELATIVE SITE-WISE DETAILS -->
 <div class="section">Today's Manpower — Site Wise</div><div id="dManpower" class="card" onclick="go('labour')"></div>
 <div class="section">Today's Nursery Activities & Seedlings (Site Wise)</div><div id="dNurAct" class="card" onclick="go('nursery')"></div>
 <div class="section">Today's Open Field Activities (Site Wise)</div><div id="dFieldAct" class="card" onclick="go('field')"></div>
@@ -38,9 +36,9 @@
 
 <!-- NURSERY SECTION WITH RELATIVE TABLES -->
 <section id="nursery" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🌱 Nursery</div><div class="tabs"><button id="ntSeed" class="active" onclick="nurTab('seed')">Seedling</button><button id="ntMort" onclick="nurTab('mort')">Plants / Mortality</button><button id="ntAct" onclick="nurTab('act')">Daily Activity</button></div>
-<div id="nurSeed" class="card"><div class="notice">Seedling batch is entered once. The same batch appears in Plants / Mortality tab. Direct seeding crops like Lahsun or Matar can be logged directly in Open Field / Hydroponic.</div><div class="form"><input id="nDate" type="date"><select id="nCrop" onchange="updateVarieties('nVar',this.value)"></select><select id="nVar"></select><input id="nBrand" placeholder="Seed brand (optional)"><input id="nSite" placeholder="Site (optional / supervisor site)"><input id="nQty" type="number" min="1" placeholder="Seedling quantity"><button class="primary" onclick="saveSeed()">Save Seedling</button></div><div class="actions" style="margin:10px 0"><button onclick="downloadNurseryLifecycleReport()">Download Full Nursery Report (CSV)</button></div><div class="section">Seedling Batches (Up to 45 Days Old)</div><div id="seedList"></div></div>
-<div id="nurMort" class="card hidden"><div class="notice">Select pending batch to enter mortality. Once saved, it will lock and clear from pending list.</div><div class="section">Pending Seedling Batches for Mortality</div><div id="mortBatches" class="list"></div><div id="mortForm" class="card hidden" style="border:2px solid #176b45;margin-top:10px"><div class="section" style="margin-top:0">Update Mortality for Selected Batch</div><div class="form"><input id="mSeedId" type="hidden"><input id="mBatchInfo" disabled style="font-weight:bold;background:#eef8f2"><input id="mSeedQty" disabled><input id="mDate" type="date"><input id="mMort" type="number" min="0" placeholder="Enter Mortality Quantity"><select id="mReason"><option>Natural mortality</option><option>Disease</option><option>Weak seedlings</option><option>Transplant damage</option><option>Other</option></select><input id="mHealthy" disabled placeholder="Healthy Plants"><div class="actions"><button class="primary" onclick="saveMortality()">Save & Lock Batch</button><button onclick="cancelMortForm()">Cancel</button></div></div></div><div class="section" style="margin-top:16px">Available Nursery Stock</div><div id="nurStockTable"></div></div>
-<div id="nurAct" class="card hidden"><div class="form"><input id="naDate" type="date"><input id="naSite" placeholder="Site"><select id="naType"><option>Spray</option><option>Drenching</option><option>Irrigation</option><option>Other</option></select><textarea id="naNote" placeholder="Details"></textarea><button class="primary" onclick="saveObj('nurseryActivities',{date:v('naDate'),site:v('naSite'),activity:v('naType'),details:v('naNote')},'Nursery activity saved')">Save Activity</button></div><div class="actions"><button onclick="downloadCSV('nurseryActivities')">Download Daily/Monthly CSV</button></div><div id="nurActList" class="list"></div></div></section>
+<div id="nurSeed" class="card"><div class="notice">Seedling batch is entered once. The same batch appears in Plants / Mortality tab. Direct seeding crops like Lahsun or Matar can be logged directly in Open Field / Hydroponic.</div><div class="form"><input id="nDate" type="date"><select id="nCrop" onchange="updateVarieties('nVar',this.value)"></select><select id="nVar"></select><input id="nBrand" placeholder="Seed brand (optional)"><input id="nSite" placeholder="Site (optional / supervisor site)"><input id="nQty" type="number" min="1" placeholder="Seedling quantity"><button type="button" class="primary" onclick="saveSeed()">Save Seedling</button></div><div class="actions" style="margin:10px 0"><button onclick="downloadNurseryLifecycleReport()">Download Full Nursery Report (CSV)</button></div><div class="section">Seedling Batches (Up to 45 Days Old)</div><div id="seedList"></div></div>
+<div id="nurMort" class="card hidden"><div class="notice">Select pending batch to enter mortality. Once saved, it will lock and clear from pending list.</div><div class="section">Pending Seedling Batches for Mortality</div><div id="mortBatches" class="list"></div><div id="mortForm" class="card hidden" style="border:2px solid #176b45;margin-top:10px"><div class="section" style="margin-top:0">Update Mortality for Selected Batch</div><div class="form"><input id="mSeedId" type="hidden"><input id="mBatchInfo" disabled style="font-weight:bold;background:#eef8f2"><input id="mSeedQty" disabled><input id="mDate" type="date"><input id="mMort" type="number" min="0" placeholder="Enter Mortality Quantity"><select id="mReason"><option>Natural mortality</option><option>Disease</option><option>Weak seedlings</option><option>Transplant damage</option><option>Other</option></select><input id="mHealthy" disabled placeholder="Healthy Plants"><div class="actions"><button type="button" class="primary" onclick="saveMortality()">Save & Lock Batch</button><button type="button" onclick="cancelMortForm()">Cancel</button></div></div></div><div class="section" style="margin-top:16px">Available Nursery Stock</div><div id="nurStockTable"></div></div>
+<div id="nurAct" class="card hidden"><div class="form"><input id="naDate" type="date"><input id="naSite" placeholder="Site"><select id="naType"><option>Spray</option><option>Drenching</option><option>Irrigation</option><option>Other</option></select><textarea id="naNote" placeholder="Details"></textarea><button type="button" class="primary" onclick="saveObj('nurseryActivities',{date:v('naDate'),site:v('naSite'),activity:v('naType'),details:v('naNote')},'Nursery activity saved')">Save Activity</button></div><div class="actions"><button onclick="downloadCSV('nurseryActivities')">Download Daily/Monthly CSV</button></div><div id="nurActList" class="list"></div></div></section>
 
 <!-- OPEN FIELD SECTION WITH RELATIVE TABLES -->
 <section id="field" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🌾 Open Field</div><div class="tabs"><button id="ft1" class="active" onclick="fieldTab('t')">Transplant / Sowing</button><button id="ft2" onclick="fieldTab('h')">Harvest</button><button id="ft3" onclick="fieldTab('a')">Daily Activities</button></div>
@@ -75,10 +73,10 @@
   </div>
   
   <input id="fTVendor" class="hidden" placeholder="Vendor / Paudh Source & Rate (optional)">
-  <button class="primary" onclick="saveFieldT()">Save Transplant / Sowing</button>
+  <button type="button" class="primary" onclick="saveFieldT()">Save Transplant / Sowing</button>
 </div></div>
-<div id="fieldH" class="card hidden"><div class="form"><input id="fHDate" type="date"><input id="fHSite" placeholder="Site"><input id="fHField" placeholder="Field"><select id="fHCrop" onchange="updateVarieties('fHVar',this.value)"></select><select id="fHVar"></select><input id="fHQty" type="number" min="1" placeholder="Plants / Units harvested"><input id="fHKg" type="number" step=".01" placeholder="Actual kg (required for weight crops)"><button class="primary" onclick="saveFieldH()">Save Harvest</button></div></div>
-<div id="fieldA" class="card hidden"><div class="form"><input id="faDate" type="date"><input id="faSite" placeholder="Site"><input id="faField" placeholder="Field"><select id="faType" onchange="fieldActivityTypeChange()"><option>Fertigation</option><option>Irrigation</option><option>Pest Activity</option><option>Others</option></select><div id="faFertFields" class="form"><select id="faFert1"></select><select id="faFert2"></select><select id="faFert3"></select><input id="faFertTime" type="number" placeholder="Fertigation time (minutes)"><input id="faWaterUsed" type="number" step=".1" placeholder="Water used (litres) - optional"><textarea id="faFertDetails" placeholder="Fertigation details"></textarea></div><div id="faIrrFields" class="form hidden"><input id="faIrrTime" type="number" placeholder="Irrigation time (minutes)"><input id="faIrrWater" type="number" step=".1" placeholder="Water consumed (litres)"></div><div id="faPestFields" class="form hidden"><select id="faPestCategory"><option>Fungicide</option><option>Insecticide</option><option>Biostimulant</option><option>Fertilizer</option><option>Mix Application</option><option>Others</option></select><div class="row"><input id="faPestP1" placeholder="Product 1"><input id="faPestD1" placeholder="Dose 1"></div><div class="row"><input id="faPestP2" placeholder="Product 2"><input id="faPestD2" placeholder="Dose 2"></div><div class="row"><input id="faPestP3" placeholder="Product 3"><input id="faPestD3" placeholder="Dose 3"></div><div class="row"><input id="faPestP4" placeholder="Product 4"><input id="faPestD4" placeholder="Dose 4"></div><input id="faPestWater" type="number" step=".1" placeholder="Water used (litres)"><textarea id="faPestDetails" placeholder="Details of application"></textarea></div><div id="faOtherFields" class="form hidden"><textarea id="faOtherNote" placeholder="Activity details"></textarea></div><button class="primary" onclick="saveFieldActivityNew()">Save Activity</button></div></div>
+<div id="fieldH" class="card hidden"><div class="form"><input id="fHDate" type="date"><input id="fHSite" placeholder="Site"><input id="fHField" placeholder="Field"><select id="fHCrop" onchange="updateVarieties('fHVar',this.value)"></select><select id="fHVar"></select><input id="fHQty" type="number" min="1" placeholder="Plants / Units harvested"><input id="fHKg" type="number" step=".01" placeholder="Actual kg (required for weight crops)"><button type="button" class="primary" onclick="saveFieldH()">Save Harvest</button></div></div>
+<div id="fieldA" class="card hidden"><div class="form"><input id="faDate" type="date"><input id="faSite" placeholder="Site"><input id="faField" placeholder="Field"><select id="faType" onchange="fieldActivityTypeChange()"><option>Fertigation</option><option>Irrigation</option><option>Pest Activity</option><option>Others</option></select><div id="faFertFields" class="form"><select id="faFert1"></select><select id="faFert2"></select><select id="faFert3"></select><input id="faFertTime" type="number" placeholder="Fertigation time (minutes)"><input id="faWaterUsed" type="number" step=".1" placeholder="Water used (litres) - optional"><textarea id="faFertDetails" placeholder="Fertigation details"></textarea></div><div id="faIrrFields" class="form hidden"><input id="faIrrTime" type="number" placeholder="Irrigation time (minutes)"><input id="faIrrWater" type="number" step=".1" placeholder="Water consumed (litres)"></div><div id="faPestFields" class="form hidden"><select id="faPestCategory"><option>Fungicide</option><option>Insecticide</option><option>Biostimulant</option><option>Fertilizer</option><option>Mix Application</option><option>Others</option></select><div class="row"><input id="faPestP1" placeholder="Product 1"><input id="faPestD1" placeholder="Dose 1"></div><div class="row"><input id="faPestP2" placeholder="Product 2"><input id="faPestD2" placeholder="Dose 2"></div><div class="row"><input id="faPestP3" placeholder="Product 3"><input id="faPestD3" placeholder="Dose 3"></div><div class="row"><input id="faPestP4" placeholder="Product 4"><input id="faPestD4" placeholder="Dose 4"></div><input id="faPestWater" type="number" step=".1" placeholder="Water used (litres)"><textarea id="faPestDetails" placeholder="Details of application"></textarea></div><div id="faOtherFields" class="form hidden"><textarea id="faOtherNote" placeholder="Activity details"></textarea></div><button type="button" class="primary" onclick="saveFieldActivityNew()">Save Activity</button></div></div>
 <div class="actions"><button onclick="downloadCSV('fieldTransplants')">Transplant CSV</button><button onclick="downloadCSV('fieldHarvests')">Harvest CSV</button><button onclick="downloadCSV('fieldActivities')">Activities CSV</button></div>
 <div class="section">Recent / Today's Records</div><div id="fieldList" class="list"></div></section>
 
@@ -115,24 +113,24 @@
   </div>
 
   <input id="hTVendor" class="hidden" placeholder="Vendor / Paudh Source & Rate (optional)">
-  <button class="primary" onclick="saveHydroT()">Save Transplant</button>
+  <button type="button" class="primary" onclick="saveHydroT()">Save Transplant</button>
 </div><div class="section" style="margin-top:16px">Transplanted Crops (Hydroponic)</div><div id="hydroTransplantTable"></div></div>
-<div id="hydroH" class="card hidden"><div class="form"><input id="hHDate" type="date"><input id="hHSite" placeholder="Site"><select id="hHTunnel"></select><select id="hHCrop" onchange="updateVarieties('hHVar',this.value)"></select><select id="hHVar"></select><input id="hHQty" type="number" min="1" placeholder="Plants harvested"><input id="hHKg" type="number" step=".01" placeholder="Actual kg (optional)"><button class="primary" onclick="saveHydroH()">Save Harvest</button></div><div class="section" style="margin-top:16px">This Month's Harvest Records</div><div id="hydroHarvestTable"></div></div>
-<div id="hydroA" class="card hidden"><div class="form"><input id="haDate" type="date"><input id="haSite" placeholder="Site"><input id="haSection" placeholder="Tunnel / section"><select id="haType" onchange="hydroActivityTypeChange()"><option>Fertigation</option><option>Irrigation</option><option>Pest Activity</option><option>Nutrition Management</option><option>Others</option></select><div id="haNutFields" class="form hidden"><div class="row"><input id="haNutTds" type="number" placeholder="TDS (ppm)"><input id="haNutPh" type="number" step=".01" placeholder="pH"></div><div class="row"><input id="haNutEc" type="number" step=".01" placeholder="EC (mS/cm)"><input id="haNutPhos" type="number" step=".1" placeholder="Phosphoric acid (ml)"></div><div class="row"><input id="haNutPerox" type="number" step=".1" placeholder="Hydrogen Peroxide (ml)"><input id="haNutWater" type="number" step=".1" placeholder="Water level (litres)"></div><div class="row"><input id="haNutSolA" type="number" step=".1" placeholder="Stock Sol A (ml)"><input id="haNutSolB" type="number" step=".1" placeholder="Stock Sol B (ml)"></div></div><textarea id="haNote" placeholder="Details, fertilizer/dose/time or nutrition notes"></textarea><button class="primary" onclick="saveHydroActivityNew()">Save Activity</button></div></div><div class="actions"><button onclick="downloadCSV('hydroTransplants')">Transplant CSV</button><button onclick="downloadCSV('hydroHarvests')">Harvest CSV</button><button onclick="downloadCSV('hydroActivities')">Activities CSV</button></div><div id="hydroList" class="list"></div></section>
+<div id="hydroH" class="card hidden"><div class="form"><input id="hHDate" type="date"><input id="hHSite" placeholder="Site"><select id="hHTunnel"></select><select id="hHCrop" onchange="updateVarieties('hHVar',this.value)"></select><select id="hHVar"></select><input id="hHQty" type="number" min="1" placeholder="Plants harvested"><input id="hHKg" type="number" step=".01" placeholder="Actual kg (optional)"><button type="button" class="primary" onclick="saveHydroH()">Save Harvest</button></div><div class="section" style="margin-top:16px">This Month's Harvest Records</div><div id="hydroHarvestTable"></div></div>
+<div id="hydroA" class="card hidden"><div class="form"><input id="haDate" type="date"><input id="haSite" placeholder="Site"><input id="haSection" placeholder="Tunnel / section"><select id="haType" onchange="hydroActivityTypeChange()"><option>Fertigation</option><option>Irrigation</option><option>Pest Activity</option><option>Nutrition Management</option><option>Others</option></select><div id="haNutFields" class="form hidden"><div class="row"><input id="haNutTds" type="number" placeholder="TDS (ppm)"><input id="haNutPh" type="number" step=".01" placeholder="pH"></div><div class="row"><input id="haNutEc" type="number" step=".01" placeholder="EC (mS/cm)"><input id="haNutPhos" type="number" step=".1" placeholder="Phosphoric acid (ml)"></div><div class="row"><input id="haNutPerox" type="number" step=".1" placeholder="Hydrogen Peroxide (ml)"><input id="haNutWater" type="number" step=".1" placeholder="Water level (litres)"></div><div class="row"><input id="haNutSolA" type="number" step=".1" placeholder="Stock Sol A (ml)"><input id="haNutSolB" type="number" step=".1" placeholder="Stock Sol B (ml)"></div></div><textarea id="haNote" placeholder="Details, fertilizer/dose/time or nutrition notes"></textarea><button type="button" class="primary" onclick="saveHydroActivityNew()">Save Activity</button></div></div><div class="actions"><button onclick="downloadCSV('hydroTransplants')">Transplant CSV</button><button onclick="downloadCSV('hydroHarvests')">Harvest CSV</button><button onclick="downloadCSV('hydroActivities')">Activities CSV</button></div><div id="hydroList" class="list"></div></section>
 
 <!-- LABOUR SECTION WITH DATA TABLE -->
 <section id="labour" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">👷 Labour</div><div class="tabs" style="grid-template-columns:repeat(3,1fr)"><button id="lt1" class="active" onclick="labTab('att')">Attendance</button><button id="ltPay" onclick="labTab('pay')">Payments</button><button id="lt2" onclick="labTab('data')">Labour Data</button></div>
-<div id="labAtt" class="card"><div class="form"><input id="lDate" type="date"><input id="lName" placeholder="Labour name"><select id="lType" onchange="labTypeChange()"><option value="daily">Daily</option><option value="salaried">Salaried</option></select><input id="lWage" type="number" placeholder="Daily wage"><input id="lMonthly" type="number" placeholder="Monthly wage (salaried only)" class="hidden"><input id="lAdvance" type="number" placeholder="Advance paid"><input id="lHours" type="number" step=".1" placeholder="Working hours"><input id="lSite" placeholder="Site"><button class="primary" onclick="saveLabour()">Save Attendance</button></div><p class="muted">Salaried monthly wage is saved to the person's profile after first entry and reused automatically.</p><div id="labourList" class="list"></div></div>
-<div id="labPay" class="card hidden"><div class="form"><input id="lpDate" type="date"><input id="lpName" placeholder="Labour name"><select id="lpType"><option value="Advance">Advance</option><option value="Payable">Payable</option><option value="Salary">Salary</option></select><input id="lpAmount" type="number" step=".01" placeholder="Amount paid in ₹"><button class="primary" onclick="saveLabourPayment()">Save Payment</button></div><div class="section">Recent Payments</div><div id="labourPayList" class="list"></div></div>
+<div id="labAtt" class="card"><div class="form"><input id="lDate" type="date"><input id="lName" placeholder="Labour name"><select id="lType" onchange="labTypeChange()"><option value="daily">Daily</option><option value="salaried">Salaried</option></select><input id="lWage" type="number" placeholder="Daily wage"><input id="lMonthly" type="number" placeholder="Monthly wage (salaried only)" class="hidden"><input id="lAdvance" type="number" placeholder="Advance paid"><input id="lHours" type="number" step=".1" placeholder="Working hours"><input id="lSite" placeholder="Site"><button type="button" class="primary" onclick="saveLabour()">Save Attendance</button></div><p class="muted">Salaried monthly wage is saved to the person's profile after first entry and reused automatically.</p><div id="labourList" class="list"></div></div>
+<div id="labPay" class="card hidden"><div class="form"><input id="lpDate" type="date"><input id="lpName" placeholder="Labour name"><select id="lpType"><option value="Advance">Advance</option><option value="Payable">Payable</option><option value="Salary">Salary</option></select><input id="lpAmount" type="number" step=".01" placeholder="Amount paid in ₹"><button type="button" class="primary" onclick="saveLabourPayment()">Save Payment</button></div><div class="section">Recent Payments</div><div id="labourPayList" class="list"></div></div>
 <div id="labData" class="card hidden"><div id="labourSummary"></div><div class="actions"><button onclick="downloadCSV('labour')">Download Attendance CSV</button><button onclick="downloadCSV('labourPayments')">Download Payments CSV</button></div></div></section>
 
 <!-- STOCK & WATER SECTIONS WITH TABLES -->
-<section id="stock" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">📦 Stock</div><div class="card"><div class="form"><input id="sDate" type="date"><input id="sItem" list="stockItems" placeholder="Item"><datalist id="stockItems"></datalist><select id="sCat"><option>Seed</option><option>Pesticide</option><option>Fertilizer</option><option>Nutrient</option><option>Other</option></select><select id="sType" onchange="stockTypeChange()"><option value="IN">Stock IN</option><option value="OUT">Stock OUT</option></select><input id="sUnit" placeholder="Unit (kg, litre, packet)"><input id="sQty" type="number" step=".01" placeholder="Quantity"><input id="sRate" type="number" step=".01" placeholder="Purchase/usage rate"><input id="sFrom" placeholder="Move From"><input id="sTo" placeholder="Move To Site"><select id="sRun"><option value="yes">Include OUT in Running Expenses</option><option value="no">Do not include</option></select><button class="primary" onclick="saveStock()">Save Stock Transaction</button></div></div><div id="stockSummary" class="card"></div><div class="actions"><button onclick="downloadCSV('stock')">Download Stock Report</button></div><div id="stockList" class="list"></div></section>
-<section id="water" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🚰 Water Management</div><div class="card"><div class="form"><input id="wDate" type="date"><input id="wSite" placeholder="Site"><input id="wLitres" type="number" placeholder="Litres"><textarea id="wNote" placeholder="Note"></textarea><button class="primary" onclick="saveObj('water',{date:v('wDate'),site:v('wSite'),litres:n('wLitres'),note:v('wNote')},'Water entry saved')">Save Water</button></div><button onclick="downloadCSV('water')">Download Water Report</button></div><div id="waterList" class="list"></div></section>
+<section id="stock" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">📦 Stock</div><div class="card"><div class="form"><input id="sDate" type="date"><input id="sItem" list="stockItems" placeholder="Item"><datalist id="stockItems"></datalist><select id="sCat"><option>Seed</option><option>Pesticide</option><option>Fertilizer</option><option>Nutrient</option><option>Other</option></select><select id="sType" onchange="stockTypeChange()"><option value="IN">Stock IN</option><option value="OUT">Stock OUT</option></select><input id="sUnit" placeholder="Unit (kg, litre, packet)"><input id="sQty" type="number" step=".01" placeholder="Quantity"><input id="sRate" type="number" step=".01" placeholder="Purchase/usage rate"><input id="sFrom" placeholder="Move From"><input id="sTo" placeholder="Move To Site"><select id="sRun"><option value="yes">Include OUT in Running Expenses</option><option value="no">Do not include</option></select><button type="button" class="primary" onclick="saveStock()">Save Stock Transaction</button></div></div><div id="stockSummary" class="card"></div><div class="actions"><button onclick="downloadCSV('stock')">Download Stock Report</button></div><div id="stockList" class="list"></div></section>
+<section id="water" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🚰 Water Management</div><div class="card"><div class="form"><input id="wDate" type="date"><input id="wSite" placeholder="Site"><input id="wLitres" type="number" placeholder="Litres"><textarea id="wNote" placeholder="Note"></textarea><button type="button" class="primary" onclick="saveObj('water',{date:v('wDate'),site:v('wSite'),litres:n('wLitres'),note:v('wNote')},'Water entry saved')">Save Water</button></div><button onclick="downloadCSV('water')">Download Water Report</button></div><div id="waterList" class="list"></div></section>
 
 <!-- HARVEST & FINANCE SECTIONS WITH TABLES -->
-<section id="harvest" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">⚖️ Harvest Report</div><div class="card"><div class="notice">Supervisor production harvests appear here. Owner enters Net Harvest, Wastage, Price/kg and buyer/payment details.</div><div id="grossRows" class="list"></div><div class="form owner-only"><input id="hrDate" type="date"><select id="hrCrop" onchange="updateVarieties('hrVar',this.value)"></select><select id="hrVar"></select><input id="hrNet" type="number" step=".01" placeholder="Net Harvest kg"><input id="hrPrice" type="number" step=".01" placeholder="Price ₹/kg"><input id="hrBuyer" placeholder="Buyer / market"><input id="hrReceived" type="number" step=".01" placeholder="Amount received"><select id="hrStatus"><option>Pending</option><option>Partially Paid</option><option>Fully Paid</option></select><input id="hrDue" type="date"><input id="hrPayDate" type="date"><input id="hrMode" placeholder="Payment mode/reference"><button class="primary" onclick="saveHarvestReport()">Save Owner Harvest Report</button></div></div><div id="harvestList" class="list"></div><button onclick="downloadCSV('harvestReports')">Download Harvest Report</button></section>
-<section id="finance" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">💰 Income & Expenses</div><div class="card"><div class="form"><input id="finDate" type="date"><select id="finType"><option>Expense</option><option>Income</option></select><input id="finCategory" placeholder="Category (Electricity/Rent/Transport/Other)"><input id="finAmount" type="number" step=".01" placeholder="₹ Amount"><textarea id="finNote" placeholder="Note"></textarea><button class="primary" onclick="saveObj('finance',{date:v('finDate'),type:v('finType'),category:v('finCategory'),amount:n('finAmount'),note:v('finNote')},'Finance entry saved')">Save</button></div></div><div class="section">Monthly Running Expenses</div><div id="runningSummary" class="card"></div><div class="section">Profit & Loss Statement</div><div id="plSummary" class="card"></div><div id="financeList" class="list"></div><button onclick="downloadCSV('finance')">Download Finance Report</button></section>
+<section id="harvest" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">⚖️ Harvest Report</div><div class="card"><div class="notice">Supervisor production harvests appear here. Owner enters Net Harvest, Wastage, Price/kg and buyer/payment details.</div><div id="grossRows" class="list"></div><div class="form owner-only"><input id="hrDate" type="date"><select id="hrCrop" onchange="updateVarieties('hrVar',this.value)"></select><select id="hrVar"></select><input id="hrNet" type="number" step=".01" placeholder="Net Harvest kg"><input id="hrPrice" type="number" step=".01" placeholder="Price ₹/kg"><input id="hrBuyer" placeholder="Buyer / market"><input id="hrReceived" type="number" step=".01" placeholder="Amount received"><select id="hrStatus"><option>Pending</option><option>Partially Paid</option><option>Fully Paid</option></select><input id="hrDue" type="date"><input id="hrPayDate" type="date"><input id="hrMode" placeholder="Payment mode/reference"><button type="button" class="primary" onclick="saveHarvestReport()">Save Owner Harvest Report</button></div></div><div id="harvestList" class="list"></div><button onclick="downloadCSV('harvestReports')">Download Harvest Report</button></section>
+<section id="finance" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">💰 Income & Expenses</div><div class="card"><div class="form"><input id="finDate" type="date"><select id="finType"><option>Expense</option><option>Income</option></select><input id="finCategory" placeholder="Category (Electricity/Rent/Transport/Other)"><input id="finAmount" type="number" step=".01" placeholder="₹ Amount"><textarea id="finNote" placeholder="Note"></textarea><button type="button" class="primary" onclick="saveObj('finance',{date:v('finDate'),type:v('finType'),category:v('finCategory'),amount:n('finAmount'),note:v('finNote')},'Finance entry saved')">Save</button></div></div><div class="section">Monthly Running Expenses</div><div id="runningSummary" class="card"></div><div class="section">Profit & Loss Statement</div><div id="plSummary" class="card"></div><div id="financeList" class="list"></div><button onclick="downloadCSV('finance')">Download Finance Report</button></section>
 
 <!-- DISEASE PROTECTION PANEL WITH SELECTORS -->
 <section id="disease" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🩺 Disease Protection</div><div class="card"><div class="form">
@@ -153,21 +151,21 @@
   <input id="dEnv" placeholder="Environment / Weather (e.g. Humid, Rainy, Cold shock)">
   <input id="dPhoto" type="file" accept="image/*">
   <textarea id="dObs" placeholder="Detailed Observation / Action Taken"></textarea>
-  <button class="primary" onclick="saveDisease()">Save Disease Alert</button>
+  <button type="button" class="primary" onclick="saveDisease()">Save Disease Alert</button>
 </div></div><div id="diseaseList" class="list"></div></section>
 
 <!-- GALLERY & SETTINGS -->
-<section id="gallery" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🖼️ Crop Gallery</div><div class="card"><div class="form"><input id="gDate" type="date"><input id="gCrop" placeholder="Crop"><input id="gFile" type="file" accept="image/*"><textarea id="gNote" placeholder="Note"></textarea><button class="primary" onclick="saveGallery()">Save Photo</button></div></div><div id="galleryList" class="list"></div></section>
+<section id="gallery" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🖼️ Crop Gallery</div><div class="card"><div class="form"><input id="gDate" type="date"><input id="gCrop" placeholder="Crop"><input id="gFile" type="file" accept="image/*"><textarea id="gNote" placeholder="Note"></textarea><button type="button" class="primary" onclick="saveGallery()">Save Photo</button></div></div><div id="galleryList" class="list"></div></section>
 <section id="reports" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">📊 Reports</div><div class="card"><p class="muted">Daily and monthly reports are generated from farm data. Use CSV buttons in each section or export all data below.</p><div class="actions"><button onclick="downloadAll()">Download All Data CSV</button><button onclick="exportBackup()">Backup JSON</button><input id="backupFile" type="file" accept="application/json" onchange="importBackup(this.files[0])"></div></div></section>
 <section id="settings" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">⚙️ Settings</div>
 <div class="card"><h3>📱 Install Mobile App</h3><p class="muted">Phone ki home screen par direct app icon banayein bina kisi APK ke.</p><button class="install-btn" onclick="triggerInstallApp()">📲 Install App on Home Screen</button></div>
-<div class="card owner-only"><h3>🔐 Owner Passcode</h3><div class="form"><input id="setNewPin" type="password" placeholder="Enter New Owner Passcode"><button class="primary" onclick="updateOwnerPin()">Update Passcode</button></div></div>
-<div class="card"><h3>☁️ Cloud Sync</h3><div id="cloudStatus" class="notice">Firebase project is built in. Enable Authentication + Firestore in Firebase Console, then sign in.</div><div class="form"><input id="cloudFarmId" placeholder="Farm ID (same on every phone)" value="himalyan-hydrogreens"><textarea id="cloudConfig" placeholder="Paste Firebase Web App config JSON here"></textarea><input id="cloudEmail" type="email" placeholder="Cloud account email"><input id="cloudPassword" type="password" placeholder="Cloud account password"><button class="primary" onclick="saveCloudConfig()">Save & Connect Cloud</button><button onclick="cloudSignIn()">Sign In & Sync</button><button onclick="cloudSyncNow()">Sync Now</button><button onclick="cloudSignOut()">Cloud Sign Out</button></div></div>
+<div class="card owner-only"><h3>🔐 Owner Passcode</h3><div class="form"><input id="setNewPin" type="password" placeholder="Enter New Owner Passcode"><button type="button" class="primary" onclick="updateOwnerPin()">Update Passcode</button></div></div>
+<div class="card"><h3>☁️ Cloud Sync</h3><div id="cloudStatus" class="notice">Firebase project is built in. Enable Authentication + Firestore in Firebase Console, then sign in.</div><div class="form"><input id="cloudFarmId" placeholder="Farm ID (same on every phone)" value="himalyan-hydrogreens"><textarea id="cloudConfig" placeholder="Paste Firebase Web App config JSON here"></textarea><input id="cloudEmail" type="email" placeholder="Cloud account email"><input id="cloudPassword" type="password" placeholder="Cloud account password"><button type="button" class="primary" onclick="saveCloudConfig()">Save & Connect Cloud</button><button type="button" onclick="cloudSignIn()">Sign In & Sync</button><button type="button" onclick="cloudSyncNow()">Sync Now</button><button type="button" onclick="cloudSignOut()">Cloud Sign Out</button></div></div>
 <div class="card"><h3>💾 Local Backup</h3><div class="actions"><button onclick="exportBackup()">Export Backup</button><label><button onclick="document.getElementById('backupFile').click()">Import Backup</button></label><input id="backupFile" class="hidden" type="file" accept="application/json" onchange="importBackup(this.files[0])"><button onclick="downloadAll()">Download All CSV</button></div></div>
 <div class="card owner-only" style="border: 2px solid #ef4444; background:#fff8f8">
   <h3 style="color:#b91c1c;margin-top:0">⚠️ Owner: Backup & Delete Past / Trial Data</h3>
   <p class="muted" style="color:#7f1d1d">Naya season shuru karne ya purani trial entries delete karne ke liye yahan se action lein. <b>Pehle automatically pura database download hoga</b>, uske baad hi delete enable hoga.</p>
-  <button class="danger" style="width:100%;padding:12px;font-weight:bold" onclick="ownerBackupAndPurgeAll()">📥 Auto Backup & Purge Trial Data</button>
+  <button type="button" class="danger" style="width:100%;padding:12px;font-weight:bold" onclick="ownerBackupAndPurgeAll()">📥 Auto Backup & Purge Trial Data</button>
 </div>
 </section>
 </main>
@@ -177,7 +175,7 @@
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <h3 style="margin:0;color:#176b45">🌾 Direct Sown Crops — Detailed Ledger</h3>
-      <button onclick="closeDirectSownModal()" style="padding:4px 8px;border-radius:50%">✕</button>
+      <button type="button" onclick="closeDirectSownModal()" style="padding:4px 8px;border-radius:50%">✕</button>
     </div>
     <p class="muted" style="margin-top:0">Lahsun, Matar, Mooli, Rocket, Beans etc. Standing days & expected yield.</p>
     <div id="directSownModalContent" class="table-container"></div>
@@ -196,7 +194,6 @@
 'use strict';
 const KEY='HHG_V19_DB';const ROLEKEY='HHG_V19_ROLE';
 
-// MASTER CROPS
 const CROPS=[
   'Garlic (Lahsun)',
   'Garden Peas (Matar)',
@@ -247,7 +244,7 @@ let deferredInstallPrompt=null;
 let lastBackPressTime=0;
 let currentPanelId='login';
 
-window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredInstallPrompt=e;console.log('App install prompt ready')});
+window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredInstallPrompt=e;});
 
 function triggerInstallApp(){
   if(deferredInstallPrompt){
@@ -257,7 +254,7 @@ function triggerInstallApp(){
       deferredInstallPrompt=null;
     });
   } else {
-    alert('App install karne ke liye:\n1. Apne Chrome browser ke upar 3 dots (⋮) par tap karein.\n2. "Install app" ya "Add to Home screen" par click karein.\n\nApp direct aapke phone ki home screen par aa jayegi!');
+    alert('App install karne ke liye:\n1. Chrome browser ke 3 dots (⋮) par tap karein.\n2. "Install app" ya "Add to Home screen" par click karein.');
   }
 }
 
@@ -288,13 +285,10 @@ function persist(){
   try{
     const raw=JSON.stringify(db);
     localStorage.setItem(KEY,raw);
-    const back=localStorage.getItem(KEY);
-    if(!back)throw Error('No readback');
-    JSON.parse(back);
     if(window.cloudReady) queueCloudPush();
     return true;
   }catch(e){
-    toast('SAVE FAILED: device storage unavailable');
+    toast('Storage full! Purani photos delete karein ya compress karein.');
     return false;
   }
 }
@@ -577,7 +571,6 @@ function findBatch(vr,qty){
   return null;
 }
 
-/* UNIT SELECTION LOGIC */
 function fieldMethodChange(){
   const m=v('fTMethod');
   const vBox=document.getElementById('fTVendor');
@@ -619,7 +612,6 @@ function unitModeChange(prefix){
   }
 }
 
-// CROP HARVEST FORMULA LOGIC
 function calculateCropHarvest(crop, qty, unitMode){
   let ratio = 1;
   let maturityDays = 60;
@@ -816,14 +808,14 @@ function saveStock(){const item=v('sItem'),unit=v('sUnit'),q=n('sQty');if(!item|
 function gross(date,variety){return (db.fieldHarvests||[]).filter(x=>x.date===date&&x.variety===variety).reduce((a,x)=>a+(Number(x.kg)||0),0)+(db.hydroHarvests||[]).filter(x=>x.date===date&&x.variety===variety).reduce((a,x)=>a+(Number(x.kg)||0),0)}
 function saveHarvestReport(){if(role!=='owner')return toast('Owner only');const date=v('hrDate')||today(),vr=v('hrVar'),grossKg=gross(date,vr),net=n('hrNet'),price=n('hrPrice');if(!grossKg)return toast('No supervisor harvest found for this date/variety');if(net<=0||net>grossKg)return toast('Net harvest must be >0 and <= gross');const value=net*price,received=n('hrReceived'),receivable=Math.max(0,value-received);if(!add('harvestReports',{date,crop:v('hrCrop'),variety:vr,gross:grossKg,net,wastage:Math.max(0,grossKg-net),price,buyer:v('hrBuyer'),value,status:v('hrStatus'),amountReceived:received,receivable,expectedPaymentDate:v('hrDue'),paymentDate:v('hrPayDate'),paymentMode:v('hrMode')}))return;toast('Owner harvest report saved');render()}
 
-/* DISEASE SAVING FUNCTION WITH DROPDOWNS */
+/* AUTO-COMPRESSED PHOTO & DISEASE SAVER */
 function saveDisease(){
   const crop = v('dCropSelect') || 'General';
   const symptom = v('dSymptomSelect') || 'General Observation';
   const env = v('dEnv') || '';
   const obs = v('dObs') || '';
 
-  const o={
+  const o = {
     date: v('dDate') || today(),
     crop: crop,
     symptom: symptom,
@@ -834,25 +826,47 @@ function saveDisease(){
     photo: ''
   };
 
-  const f=document.getElementById('dPhoto').files[0];
-  if(f){
-    const r=new FileReader();
-    r.onload=()=>{
-      o.photo=r.result;
-      if(add('disease',o)){
-        toast('Disease alert saved and posted to Dashboard!');
-        document.getElementById('dObs').value='';
-        document.getElementById('dEnv').value='';
-        document.getElementById('dPhoto').value='';
-        render();
-      }
+  const fileInput = document.getElementById('dPhoto');
+  const file = fileInput.files[0];
+
+  if(file){
+    const reader = new FileReader();
+    reader.onload = function(e){
+      const img = new Image();
+      img.onload = function(){
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 500;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX_WIDTH) {
+          height = Math.round((height * MAX_WIDTH) / width);
+          width = MAX_WIDTH;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        o.photo = canvas.toDataURL('image/jpeg', 0.5);
+
+        if(add('disease', o)){
+          toast('Disease alert saved!');
+          fileInput.value = '';
+          document.getElementById('dObs').value = '';
+          document.getElementById('dEnv').value = '';
+          render();
+        }
+      };
+      img.src = e.target.result;
     };
-    r.readAsDataURL(f);
+    reader.readAsDataURL(file);
   } else {
-    if(!add('disease',o)) return;
-    toast('Disease alert saved and posted to Dashboard!');
-    document.getElementById('dObs').value='';
-    document.getElementById('dEnv').value='';
+    if(!add('disease', o)) return;
+    toast('Disease alert saved!');
+    document.getElementById('dObs').value = '';
+    document.getElementById('dEnv').value = '';
     render();
   }
 }
@@ -887,7 +901,6 @@ function mature(){
 
 function runningExpenses(){const m=month(),rows=[];(db.stock||[]).filter(x=>x.type==='OUT'&&x.running&&x.date.startsWith(m)).forEach(x=>rows.push({date:x.date,head:x.category||'Stock Consumption',item:x.item,amount:x.qty*x.rate}));(db.finance||[]).filter(x=>x.type==='Expense'&&x.date.startsWith(m)).forEach(x=>rows.push({date:x.date,head:x.category||'Other',item:x.note||'',amount:x.amount}));(db.labour||[]).filter(x=>x.date.startsWith(m)).forEach(x=>{if(x.type==='daily')rows.push({date:x.date,head:'Labour',item:x.name,amount:x.wage});});return rows}
 
-/* DIRECT SOWN MODAL DISPLAY */
 function openDirectSownModal(){
   const directBatches = [...(db.fieldTransplants||[]), ...(db.hydroTransplants||[])].filter(x=>x.method==='direct').reverse();
   const modal = document.getElementById('directSownModal');
@@ -921,295 +934,333 @@ function closeDirectSownModal(){
   document.getElementById('directSownModal').classList.add('hidden');
 }
 
+/* ROBUST RENDER FUNCTION */
 function render(){
-  if(!role)return;
-  const isOwner=role==='owner';
-  document.querySelectorAll('.owner-only').forEach(el=>{el.style.display=isOwner?'':'none'});
-  
-  const ready=CROPS.reduce((a,c)=>(VARS[c]||[]).reduce((s,vv)=>s+nurseryStock(vv,true),a),0);
-  const stock=CROPS.reduce((a,c)=>(VARS[c]||[]).reduce((s,vv)=>s+nurseryStock(vv,false),a),0);
-  const m=mature();
+  try{
+    if(!role)return;
+    const isOwner=role==='owner';
+    document.querySelectorAll('.owner-only').forEach(el=>{el.style.display=isOwner?'':'none'});
+    
+    const ready=CROPS.reduce((a,c)=>(VARS[c]||[]).reduce((s,vv)=>s+nurseryStock(vv,true),a),0);
+    const stock=CROPS.reduce((a,c)=>(VARS[c]||[]).reduce((s,vv)=>s+nurseryStock(vv,false),a),0);
+    const m=mature();
 
-  // 1. Available Plants KPI: Excludes Direct Seeding
-  const availTransplants=[...(db.fieldTransplants||[]),...(db.hydroTransplants||[])].filter(x=>x.method!=='direct');
-  const avail=[...availTransplants].reduce((a,x)=>a+(Number(x.plants)||0),0)-[...(db.fieldHarvests||[]),...(db.hydroHarvests||[])].reduce((a,x)=>a+(Number(x.plants)||0),0);
-  
-  // 2. Direct Sown KPI Count
-  const directBatches=[...(db.fieldTransplants||[]),...(db.hydroTransplants||[])].filter(x=>x.method==='direct');
-  document.getElementById('dDirectCount').textContent = directBatches.length + ' Batches';
+    const availTransplants=[...(db.fieldTransplants||[]),...(db.hydroTransplants||[])].filter(x=>x.method!=='direct');
+    const avail=[...availTransplants].reduce((a,x)=>a+(Number(x.plants)||0),0)-[...(db.fieldHarvests||[]),...(db.hydroHarvests||[])].reduce((a,x)=>a+(Number(x.plants)||0),0);
+    
+    const directBatches=[...(db.fieldTransplants||[]),...(db.hydroTransplants||[])].filter(x=>x.method==='direct');
+    if(document.getElementById('dDirectCount')) document.getElementById('dDirectCount').textContent = directBatches.length + ' Batches';
 
-  // 3. Expected Harvest: Transplants ONLY
-  const totalEstHarvestKg = m * 0.15;
+    const totalEstHarvestKg = m * 0.15;
 
-  document.getElementById('dAvail').textContent=Math.max(0, avail);
-  document.getElementById('dMature').textContent=m;
-  document.getElementById('dExpected').textContent=totalEstHarvestKg.toFixed(1)+' kg';
-  document.getElementById('dNursery').textContent=stock;
-  document.getElementById('dReady').textContent=ready;
-  document.getElementById('dHarvest').textContent=([...(db.fieldHarvests||[]),...(db.hydroHarvests||[])].filter(x=>x.date.startsWith(month())).reduce((a,x)=>a+(Number(x.kg)||0),0)).toFixed(2)+' kg';
+    if(document.getElementById('dAvail')) document.getElementById('dAvail').textContent=Math.max(0, avail);
+    if(document.getElementById('dMature')) document.getElementById('dMature').textContent=m;
+    if(document.getElementById('dExpected')) document.getElementById('dExpected').textContent=totalEstHarvestKg.toFixed(1)+' kg';
+    if(document.getElementById('dNursery')) document.getElementById('dNursery').textContent=stock;
+    if(document.getElementById('dReady')) document.getElementById('dReady').textContent=ready;
+    if(document.getElementById('dHarvest')) document.getElementById('dHarvest').textContent=([...(db.fieldHarvests||[]),...(db.hydroHarvests||[])].filter(x=>x.date.startsWith(month())).reduce((a,x)=>a+(Number(x.kg)||0),0)).toFixed(2)+' kg';
 
-  // Dashboard Disease Alert Box Rendering
-  const alerts=(db.disease||[]).filter(x=>x.status==='Open').slice(-5).reverse();
-  const alertBox = document.getElementById('diseaseAlert');
-  if(alertBox){
-    if(alerts.length){
-      alertBox.style.display = 'block';
-      alertBox.className = 'card alert';
-      alertBox.innerHTML = alerts.map(x=>`
-        <div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #fee2e2">
-          ${x.photo?`<img src="${x.photo}" style="float:right;width:65px;height:65px;object-fit:cover;border-radius:7px;margin-left:8px">`:''}
-          <b>🩺 Disease Alert: ${esc(x.crop)}</b><br>
-          <span style="color:#b91c1c;font-weight:bold">${esc(x.symptom)}</span><br>
-          <span class="muted">Date: ${x.date} ${x.environment?'| Env: '+esc(x.environment):''}</span><br>
-          <span style="font-size:12px">${esc(x.observation)}</span>
-          ${role==='owner'?`<div class="actions" style="margin-top:4px"><button onclick="addPrevention('${x.id}')">Add Prevention & Clear</button></div>`:''}
-        </div>
-      `).join('');
-    } else {
-      alertBox.style.display = 'block';
-      alertBox.className = 'card';
-      alertBox.style.borderLeft = '5px solid #10b981';
-      alertBox.style.background = '#f0fdf4';
-      alertBox.innerHTML = '<b>🩺 Disease Protection Status:</b> <span style="color:#047857">✅ All sites healthy. No active disease alerts.</span>';
-    }
-  }
-
-  // Dashboard Manpower
-  const mp={};
-  (db.labour||[]).filter(x=>x.date===today()).forEach(x=>mp[x.site||'Site 1']=(mp[x.site||'Site 1']||0)+1);
-  document.getElementById('dManpower').innerHTML=Object.entries(mp).map(([k,z])=>`<b>${esc(k)}</b>: ${z} present`).join('<br>')||'<span class="muted">No attendance today</span>';
-
-  // Dashboard Nursery Activities & Seedlings
-  const nurSiteData={};
-  (db.nurseryActivities||[]).filter(x=>x.date===today()).forEach(x=>{
-    const s=x.site||'General';
-    if(!nurSiteData[s]) nurSiteData[s]={acts:[],seeds:[]};
-    nurSiteData[s].acts.push(`${x.activity}: ${x.details||''}`);
-  });
-  (db.nursery||[]).filter(x=>x.date===today()).forEach(x=>{
-    const s=x.site||'General';
-    if(!nurSiteData[s]) nurSiteData[s]={acts:[],seeds:[]};
-    nurSiteData[s].seeds.push(`${x.variety} (${x.qty} sown)`);
-  });
-  let nurDashboardHtml='';
-  if(!Object.keys(nurSiteData).length){
-    nurDashboardHtml='<span class="muted">No nursery activities or seedlings logged today</span>';
-  } else {
-    for(const [s, data] of Object.entries(nurSiteData)){
-      nurDashboardHtml+=`<div style="margin-bottom:8px"><b>📍 ${esc(s)}</b><br>`;
-      if(data.seeds.length) nurDashboardHtml+=`🌱 <i>Seedlings:</i> ${data.seeds.join(', ')}<br>`;
-      if(data.acts.length) nurDashboardHtml+=`⚡ <i>Activities:</i> ${data.acts.join(' | ')}<br>`;
-      nurDashboardHtml+=`</div>`;
-    }
-  }
-  document.getElementById('dNurAct').innerHTML=nurDashboardHtml;
-
-  // Dashboard Open Field Activities
-  const fSiteData={};
-  (db.fieldActivities||[]).filter(x=>x.date===today()).forEach(x=>{
-    const s=x.site||'Site 1';
-    if(!fSiteData[s]) fSiteData[s]=[];
-    fSiteData[s].push(`<b>${esc(x.field||'Field')}:</b> ${esc(x.type)} - ${esc(x.note||'')}`);
-  });
-  let fDashHtml='';
-  if(!Object.keys(fSiteData).length){
-    fDashHtml='<span class="muted">No open field activities today</span>';
-  } else {
-    for(const [s, acts] of Object.entries(fSiteData)){
-      fDashHtml+=`<div style="margin-bottom:8px"><b>📍 ${esc(s)}</b><br>${acts.join('<br>')}</div>`;
-    }
-  }
-  document.getElementById('dFieldAct').innerHTML=fDashHtml;
-
-  // Dashboard Hydroponic Activities
-  const hSiteData={};
-  (db.hydroActivities||[]).filter(x=>x.date===today()).forEach(x=>{
-    const s=x.site||'Site 1';
-    if(!hSiteData[s]) hSiteData[s]=[];
-    hSiteData[s].push(`<b>${esc(x.section||'Tunnel')}:</b> ${esc(x.type)} - ${esc(x.note||'')}`);
-  });
-  let hDashHtml='';
-  if(!Object.keys(hSiteData).length){
-    hDashHtml='<span class="muted">No hydroponic activities today</span>';
-  } else {
-    for(const [s, acts] of Object.entries(hSiteData)){
-      hDashHtml+=`<div style="margin-bottom:8px"><b>📍 ${esc(s)}</b><br>${acts.join('<br>')}</div>`;
-    }
-  }
-  document.getElementById('dHydroAct').innerHTML=hDashHtml;
-
-  // Expected Harvest Breakdown
-  const expHarvestMap={};
-  [...(db.fieldTransplants||[]), ...(db.hydroTransplants||[])].forEach(t=>{
-    const s=t.site||'Site 1';
-    const k=`${s}___${t.crop}___${t.variety}___${t.method||'nursery'}`;
-    if(!expHarvestMap[k]) expHarvestMap[k]={site:s, crop:t.crop, plant:t.variety, qty:0, method:t.method||'nursery', unitMode:t.unitMode||'count'};
-    expHarvestMap[k].qty+=(Number(t.plants)||0);
-  });
-
-  const expRows=Object.values(expHarvestMap).filter(x=>x.qty>0);
-  let expTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Crop (Variety)</th><th>Method</th><th>Standing Qty</th><th>Expected Harvest</th></tr>';
-  if(!expRows.length){
-    expTableHtml+='<tr><td colspan="5" class="muted">No active standing crops</td></tr>';
-  } else {
-    expRows.forEach(r=>{
-      const isDirect = (r.method==='direct');
-      const calc = isDirect ? calculateCropHarvest(r.crop||'', r.qty, r.unitMode) : { estKg: (r.qty*0.15) };
-      const methodLabel = isDirect?'<span class="badge badge-direct">Direct Sown</span>':r.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
-      const unitText = (isDirect && r.unitMode==='weight') ? ' kg' : ' plants';
-      expTableHtml+=`<tr><td><b>${esc(r.site)}</b></td><td>${esc(r.crop)} (${esc(r.plant)})</td><td>${methodLabel}</td><td>${r.qty}${unitText}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
-    });
-  }
-  expTableHtml+='</table></div>';
-  document.getElementById('dBreakdown').innerHTML=expTableHtml;
-
-  // Recent 7 days photos
-  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-7);
-  const recentImgs=(db.gallery||[]).filter(x=>new Date(x.date)>=cutoff).slice(-8).reverse();
-  document.getElementById('dGalleryPreview').innerHTML=recentImgs.length?`<div class="gallery-grid">${recentImgs.map(x=>`<img src="${x.image}" title="${esc(x.crop)} -${x.date}" class="gallery-thumb" onclick="go('gallery')">`).join('')}</div>`:'<span class="muted">No photos uploaded in the last 7 days</span>';
-
-  // Seedling Batches list
-  const todayD=new Date(today());
-  const activeSeeds=(db.nursery||[]).filter(x=>{const age=Math.floor((todayD-new Date(x.date))/86400000);return age<=45}).sort((a,b)=>b.date.localeCompare(a.date));
-  let nTableHtml='<div class="table-container"><table class="table"><tr><th>Date</th><th>Plant</th><th>Variety</th><th>Sown</th><th>Mortality</th><th>Available</th><th>Action</th></tr>';
-  if(!activeSeeds.length){
-    nTableHtml+='<tr><td colspan="7" class="muted">No batches within 45 days</td></tr>';
-  }else{
-    activeSeeds.forEach(x=>{
-      const m=(db.nurseryMortality||[]).find(y=>String(y.seedlingId)===String(x.id));
-      const mort=m?m.mortality:0;
-      const used=(db.fieldTransplants||[]).filter(z=>String(z.nurseryBatchId)===String(x.id)).reduce((a,z)=>a+(Number(z.plants)||0),0) +
-                 (db.hydroTransplants||[]).filter(z=>String(z.nurseryBatchId)===String(x.id)).reduce((a,z)=>a+(Number(z.plants)||0),0);
-      const avail=m?Math.max(0,m.healthy-used):(x.qty-mort);
-      nTableHtml+=`<tr><td>${x.date}</td><td>${esc(x.crop)}</td><td>${esc(x.variety)}</td><td>${x.qty}</td><td>${m?m.mortality:'-'}</td><td><b>${avail}</b></td><td>${!x.locked&&x.date===today()?`<button onclick="editSeed('${x.id}')">Edit</button>`:m?'🔒 Locked':'-'}</td></tr>`;
-    });
-  }
-  nTableHtml+='</table></div>';
-  document.getElementById('seedList').innerHTML=nTableHtml;
-
-  // 7. Nursery - Pending Mortality Batches ONLY
-  const pendingMortBatches=(db.nursery||[]).filter(x=>{
-    const sid = String(x.id);
-    return !(db.nurseryMortality||[]).some(y=>String(y.seedlingId)===sid);
-  }).reverse();
-
-  document.getElementById('mortBatches').innerHTML=pendingMortBatches.length?pendingMortBatches.map(x=>`
-    <div class="item" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <div>
-        <b>${esc(x.variety)} (${esc(x.crop)})</b> — ${x.qty} Seedlings Sown<br>
-        <span class="muted">Date: ${x.date} | Site: ${esc(x.site||'General')}</span>
-      </div>
-      <button class="primary" onclick="openMortalityForm('${x.id}')">⚡ Update Mortality</button>
-    </div>
-  `).join(''):'<div class="notice">✅ All batches updated! No pending batches for mortality.</div>';
-
-  // 8. Nursery - Available Nursery Stock Table
-  let nurStockTableHtml='<div class="table-container"><table class="table"><tr><th>Plant Name (Variety)</th><th>Available Plants</th><th>Ready to Transplant</th></tr>';
-  let hasStock=false;
-  CROPS.flatMap(c=>VARS[c]||[]).forEach(vr=>{
-    const avail=nurseryStock(vr,false);
-    if(avail>0){
-      hasStock=true;
-      const bList=(db.nursery||[]).filter(b=>b.variety===vr && (db.nurseryMortality||[]).some(m=>String(m.seedlingId)===String(b.id))).sort((a,b)=>a.date.localeCompare(b.date));
-      let readyDateStr='Ready Now';
-      if(bList.length){
-        const sDate=new Date(bList[0].date);
-        const rDate=new Date(sDate.getTime()+30*86400000);
-        readyDateStr = (todayD >= rDate) ? '✅ Ready Now' : rDate.toISOString().slice(0,10);
+    // 1. DASHBOARD DISEASE ALERT BOX
+    const alerts=(db.disease||[]).filter(x=>x.status==='Open').slice(-5).reverse();
+    const alertBox = document.getElementById('diseaseAlert');
+    if(alertBox){
+      if(alerts.length){
+        alertBox.style.display = 'block';
+        alertBox.className = 'card alert';
+        alertBox.innerHTML = alerts.map(x=>`
+          <div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #fee2e2">
+            ${x.photo?`<img src="${x.photo}" style="float:right;width:65px;height:65px;object-fit:cover;border-radius:7px;margin-left:8px">`:''}
+            <b>🩺 Disease Alert: ${esc(x.crop)}</b><br>
+            <span style="color:#b91c1c;font-weight:bold">${esc(x.symptom)}</span><br>
+            <span class="muted">Date: ${x.date} ${x.environment?'| Env: '+esc(x.environment):''}</span><br>
+            <span style="font-size:12px">${esc(x.observation)}</span>
+            ${role==='owner'?`<div class="actions" style="margin-top:4px"><button type="button" onclick="addPrevention('${x.id}')">Add Prevention & Clear</button></div>`:''}
+          </div>
+        `).join('');
+      } else {
+        alertBox.style.display = 'block';
+        alertBox.className = 'card';
+        alertBox.style.borderLeft = '5px solid #10b981';
+        alertBox.style.background = '#f0fdf4';
+        alertBox.innerHTML = '<b>🩺 Disease Protection Status:</b> <span style="color:#047857">✅ All sites healthy. No active disease alerts.</span>';
       }
-      nurStockTableHtml+=`<tr><td><b>${esc(vr)}</b></td><td>${avail}</td><td><span class="badge">${readyDateStr}</span></td></tr>`;
     }
-  });
-  if(!hasStock) nurStockTableHtml+='<tr><td colspan="3" class="muted">No healthy nursery stock available</td></tr>';
-  nurStockTableHtml+='</table></div>';
-  document.getElementById('nurStockTable').innerHTML=nurStockTableHtml;
 
-  // 9. Hydroponic Transplanted Table
-  let htTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Tunnel</th><th>Plant / Variety</th><th>Type</th><th>Transplant Date</th><th>Expected Harvest</th><th>Expected kg</th></tr>';
-  const hydroTrans=(db.hydroTransplants||[]).slice().reverse();
-  if(!hydroTrans.length){
-    htTableHtml+='<tr><td colspan="7" class="muted">No hydroponic transplants yet</td></tr>';
-  } else {
-    hydroTrans.forEach(t=>{
-      const tD=new Date(t.date);
-      const isDirect = (t.method==='direct');
-      const calc = isDirect ? calculateCropHarvest(t.crop||'', Number(t.plants)||0, t.unitMode||'weight') : { estKg: (Number(t.plants) * 0.15), maturityDays: 40 };
-      const expD=new Date(tD.getTime() + calc.maturityDays*86400000).toISOString().slice(0,10);
-      const methodBadge = isDirect?'<span class="badge badge-direct">Direct</span>':t.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
-      htTableHtml+=`<tr><td>${esc(t.site||'Site 1')}</td><td><b>${esc(t.tunnel)}</b></td><td>${esc(t.variety)} (${t.plants})</td><td>${methodBadge}</td><td>${t.date}</td><td>${expD}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
+    // 2. DASHBOARD MANPOWER
+    const mp={};
+    (db.labour||[]).filter(x=>x.date===today()).forEach(x=>mp[x.site||'Site 1']=(mp[x.site||'Site 1']||0)+1);
+    const mpEl = document.getElementById('dManpower');
+    if(mpEl) mpEl.innerHTML=Object.entries(mp).map(([k,z])=>`<b>${esc(k)}</b>: ${z} present`).join('<br>')||'<span class="muted">No attendance today</span>';
+
+    // 3. DASHBOARD NURSERY ACTIVITIES
+    const nurSiteData={};
+    (db.nurseryActivities||[]).filter(x=>x.date===today()).forEach(x=>{
+      const s=x.site||'General';
+      if(!nurSiteData[s]) nurSiteData[s]={acts:[],seeds:[]};
+      nurSiteData[s].acts.push(`${x.activity}: ${x.details||''}`);
     });
-  }
-  htTableHtml+='</table></div>';
-  document.getElementById('hydroTransplantTable').innerHTML=htTableHtml;
-
-  // 10. Hydroponic This Month Harvest Table
-  const thisMonth=month();
-  const hydroHarvs=(db.hydroHarvests||[]).filter(h=>h.date.startsWith(thisMonth)).reverse();
-  let hhTableHtml='<div class="table-container"><table class="table"><tr><th>Date</th><th>Site</th><th>Tunnel</th><th>Plant / Variety</th><th>Units</th><th>Actual kg</th></tr>';
-  if(!hydroHarvs.length){
-    hhTableHtml+='<tr><td colspan="6" class="muted">No harvest records for this month</td></tr>';
-  } else {
-    hydroHarvs.forEach(h=>{
-      hhTableHtml+=`<tr><td>${h.date}</td><td>${esc(h.site||'Site 1')}</td><td><b>${esc(h.tunnel)}</b></td><td>${esc(h.variety)}</td><td>${h.plants}</td><td><b>${h.kg||0} kg</b></td></tr>`;
+    (db.nursery||[]).filter(x=>x.date===today()).forEach(x=>{
+      const s=x.site||'General';
+      if(!nurSiteData[s]) nurSiteData[s]={acts:[],seeds:[]};
+      nurSiteData[s].seeds.push(`${x.variety} (${x.qty} sown)`);
     });
+    let nurDashboardHtml='';
+    if(!Object.keys(nurSiteData).length){
+      nurDashboardHtml='<span class="muted">No nursery activities or seedlings logged today</span>';
+    } else {
+      for(const [s, data] of Object.entries(nurSiteData)){
+        nurDashboardHtml+=`<div style="margin-bottom:8px"><b>📍 ${esc(s)}</b><br>`;
+        if(data.seeds.length) nurDashboardHtml+=`🌱 <i>Seedlings:</i> ${data.seeds.join(', ')}<br>`;
+        if(data.acts.length) nurDashboardHtml+=`⚡ <i>Activities:</i> ${data.acts.join(' | ')}<br>`;
+        nurDashboardHtml+=`</div>`;
+      }
+    }
+    const dNurEl = document.getElementById('dNurAct');
+    if(dNurEl) dNurEl.innerHTML=nurDashboardHtml;
+
+    // 4. DASHBOARD OPEN FIELD ACTIVITIES
+    const fSiteData={};
+    (db.fieldActivities||[]).filter(x=>x.date===today()).forEach(x=>{
+      const s=x.site||'Site 1';
+      if(!fSiteData[s]) fSiteData[s]=[];
+      fSiteData[s].push(`<b>${esc(x.field||'Field')}:</b> ${esc(x.type)} - ${esc(x.note||'')}`);
+    });
+    let fDashHtml='';
+    if(!Object.keys(fSiteData).length){
+      fDashHtml='<span class="muted">No open field activities today</span>';
+    } else {
+      for(const [s, acts] of Object.entries(fSiteData)){
+        fDashHtml+=`<div style="margin-bottom:8px"><b>📍 ${esc(s)}</b><br>${acts.join('<br>')}</div>`;
+      }
+    }
+    const dFieldEl = document.getElementById('dFieldAct');
+    if(dFieldEl) dFieldEl.innerHTML=fDashHtml;
+
+    // 5. DASHBOARD HYDROPONIC ACTIVITIES
+    const hSiteData={};
+    (db.hydroActivities||[]).filter(x=>x.date===today()).forEach(x=>{
+      const s=x.site||'Site 1';
+      if(!hSiteData[s]) hSiteData[s]=[];
+      hSiteData[s].push(`<b>${esc(x.section||'Tunnel')}:</b> ${esc(x.type)} - ${esc(x.note||'')}`);
+    });
+    let hDashHtml='';
+    if(!Object.keys(hSiteData).length){
+      hDashHtml='<span class="muted">No hydroponic activities today</span>';
+    } else {
+      for(const [s, acts] of Object.entries(hSiteData)){
+        hDashHtml+=`<div style="margin-bottom:8px"><b>📍 ${esc(s)}</b><br>${acts.join('<br>')}</div>`;
+      }
+    }
+    const dHydroEl = document.getElementById('dHydroAct');
+    if(dHydroEl) dHydroEl.innerHTML=hDashHtml;
+
+    // 6. EXPECTED HARVEST BREAKDOWN
+    const expHarvestMap={};
+    [...(db.fieldTransplants||[]), ...(db.hydroTransplants||[])].forEach(t=>{
+      const s=t.site||'Site 1';
+      const k=`${s}___${t.crop}___${t.variety}___${t.method||'nursery'}`;
+      if(!expHarvestMap[k]) expHarvestMap[k]={site:s, crop:t.crop, plant:t.variety, qty:0, method:t.method||'nursery', unitMode:t.unitMode||'count'};
+      expHarvestMap[k].qty+=(Number(t.plants)||0);
+    });
+
+    const expRows=Object.values(expHarvestMap).filter(x=>x.qty>0);
+    let expTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Crop (Variety)</th><th>Method</th><th>Standing Qty</th><th>Expected Harvest</th></tr>';
+    if(!expRows.length){
+      expTableHtml+='<tr><td colspan="5" class="muted">No active standing crops</td></tr>';
+    } else {
+      expRows.forEach(r=>{
+        const isDirect = (r.method==='direct');
+        const calc = isDirect ? calculateCropHarvest(r.crop||'', r.qty, r.unitMode) : { estKg: (r.qty*0.15) };
+        const methodLabel = isDirect?'<span class="badge badge-direct">Direct Sown</span>':r.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
+        const unitText = (isDirect && r.unitMode==='weight') ? ' kg' : ' plants';
+        expTableHtml+=`<tr><td><b>${esc(r.site)}</b></td><td>${esc(r.crop)} (${esc(r.plant)})</td><td>${methodLabel}</td><td>${r.qty}${unitText}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
+      });
+    }
+    expTableHtml+='</table></div>';
+    const dBreakEl = document.getElementById('dBreakdown');
+    if(dBreakEl) dBreakEl.innerHTML=expTableHtml;
+
+    // 7. RECENT 7 DAYS PHOTOS
+    const cutoff=new Date();cutoff.setDate(cutoff.getDate()-7);
+    const recentImgs=(db.gallery||[]).filter(x=>new Date(x.date)>=cutoff).slice(-8).reverse();
+    const dGallEl = document.getElementById('dGalleryPreview');
+    if(dGallEl) dGallEl.innerHTML=recentImgs.length?`<div class="gallery-grid">${recentImgs.map(x=>`<img src="${x.image}" title="${esc(x.crop)} -${x.date}" class="gallery-thumb" onclick="go('gallery')">`).join('')}</div>`:'<span class="muted">No photos uploaded in the last 7 days</span>';
+
+    // 8. SEEDLING BATCHES LIST
+    const todayD=new Date(today());
+    const activeSeeds=(db.nursery||[]).filter(x=>{const age=Math.floor((todayD-new Date(x.date))/86400000);return age<=45}).sort((a,b)=>b.date.localeCompare(a.date));
+    let nTableHtml='<div class="table-container"><table class="table"><tr><th>Date</th><th>Plant</th><th>Variety</th><th>Sown</th><th>Mortality</th><th>Available</th><th>Action</th></tr>';
+    if(!activeSeeds.length){
+      nTableHtml+='<tr><td colspan="7" class="muted">No batches within 45 days</td></tr>';
+    }else{
+      activeSeeds.forEach(x=>{
+        const m=(db.nurseryMortality||[]).find(y=>String(y.seedlingId)===String(x.id));
+        const mort=m?m.mortality:0;
+        const used=(db.fieldTransplants||[]).filter(z=>String(z.nurseryBatchId)===String(x.id)).reduce((a,z)=>a+(Number(z.plants)||0),0) +
+                   (db.hydroTransplants||[]).filter(z=>String(z.nurseryBatchId)===String(x.id)).reduce((a,z)=>a+(Number(z.plants)||0),0);
+        const avail=m?Math.max(0,m.healthy-used):(x.qty-mort);
+        nTableHtml+=`<tr><td>${x.date}</td><td>${esc(x.crop)}</td><td>${esc(x.variety)}</td><td>${x.qty}</td><td>${m?m.mortality:'-'}</td><td><b>${avail}</b></td><td>${!x.locked&&x.date===today()?`<button type="button" onclick="editSeed('${x.id}')">Edit</button>`:m?'🔒 Locked':'-'}</td></tr>`;
+      });
+    }
+    nTableHtml+='</table></div>';
+    const sListEl = document.getElementById('seedList');
+    if(sListEl) sListEl.innerHTML=nTableHtml;
+
+    // 9. PENDING MORTALITY BATCHES
+    const pendingMortBatches=(db.nursery||[]).filter(x=>{
+      const sid = String(x.id);
+      return !(db.nurseryMortality||[]).some(y=>String(y.seedlingId)===sid);
+    }).reverse();
+
+    const mBatchEl = document.getElementById('mortBatches');
+    if(mBatchEl){
+      mBatchEl.innerHTML=pendingMortBatches.length?pendingMortBatches.map(x=>`
+        <div class="item" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <div>
+            <b>${esc(x.variety)} (${esc(x.crop)})</b> — ${x.qty} Seedlings Sown<br>
+            <span class="muted">Date: ${x.date} | Site: ${esc(x.site||'General')}</span>
+          </div>
+          <button type="button" class="primary" onclick="openMortalityForm('${x.id}')">⚡ Update Mortality</button>
+        </div>
+      `).join(''):'<div class="notice">✅ All batches updated! No pending batches for mortality.</div>';
+    }
+
+    // 10. AVAILABLE NURSERY STOCK TABLE
+    let nurStockTableHtml='<div class="table-container"><table class="table"><tr><th>Plant Name (Variety)</th><th>Available Plants</th><th>Ready to Transplant</th></tr>';
+    let hasStock=false;
+    CROPS.flatMap(c=>VARS[c]||[]).forEach(vr=>{
+      const avail=nurseryStock(vr,false);
+      if(avail>0){
+        hasStock=true;
+        const bList=(db.nursery||[]).filter(b=>b.variety===vr && (db.nurseryMortality||[]).some(m=>String(m.seedlingId)===String(b.id))).sort((a,b)=>a.date.localeCompare(b.date));
+        let readyDateStr='Ready Now';
+        if(bList.length){
+          const sDate=new Date(bList[0].date);
+          const rDate=new Date(sDate.getTime()+30*86400000);
+          readyDateStr = (todayD >= rDate) ? '✅ Ready Now' : rDate.toISOString().slice(0,10);
+        }
+        nurStockTableHtml+=`<tr><td><b>${esc(vr)}</b></td><td>${avail}</td><td><span class="badge">${readyDateStr}</span></td></tr>`;
+      }
+    });
+    if(!hasStock) nurStockTableHtml+='<tr><td colspan="3" class="muted">No healthy nursery stock available</td></tr>';
+    nurStockTableHtml+='</table></div>';
+    const nStockEl = document.getElementById('nurStockTable');
+    if(nStockEl) nStockEl.innerHTML=nurStockTableHtml;
+
+    // 11. HYDROPONIC TABLES
+    let htTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Tunnel</th><th>Plant / Variety</th><th>Type</th><th>Transplant Date</th><th>Expected Harvest</th><th>Expected kg</th></tr>';
+    const hydroTrans=(db.hydroTransplants||[]).slice().reverse();
+    if(!hydroTrans.length){
+      htTableHtml+='<tr><td colspan="7" class="muted">No hydroponic transplants yet</td></tr>';
+    } else {
+      hydroTrans.forEach(t=>{
+        const tD=new Date(t.date);
+        const isDirect = (t.method==='direct');
+        const calc = isDirect ? calculateCropHarvest(t.crop||'', Number(t.plants)||0, t.unitMode||'weight') : { estKg: (Number(t.plants) * 0.15), maturityDays: 40 };
+        const expD=new Date(tD.getTime() + calc.maturityDays*86400000).toISOString().slice(0,10);
+        const methodBadge = isDirect?'<span class="badge badge-direct">Direct</span>':t.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
+        htTableHtml+=`<tr><td>${esc(t.site||'Site 1')}</td><td><b>${esc(t.tunnel)}</b></td><td>${esc(t.variety)} (${t.plants})</td><td>${methodBadge}</td><td>${t.date}</td><td>${expD}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
+      });
+    }
+    htTableHtml+='</table></div>';
+    const htEl = document.getElementById('hydroTransplantTable');
+    if(htEl) htEl.innerHTML=htTableHtml;
+
+    const thisMonth=month();
+    const hydroHarvs=(db.hydroHarvests||[]).filter(h=>h.date.startsWith(thisMonth)).reverse();
+    let hhTableHtml='<div class="table-container"><table class="table"><tr><th>Date</th><th>Site</th><th>Tunnel</th><th>Plant / Variety</th><th>Units</th><th>Actual kg</th></tr>';
+    if(!hydroHarvs.length){
+      hhTableHtml+='<tr><td colspan="6" class="muted">No harvest records for this month</td></tr>';
+    } else {
+      hydroHarvs.forEach(h=>{
+        hhTableHtml+=`<tr><td>${h.date}</td><td>${esc(h.site||'Site 1')}</td><td><b>${esc(h.tunnel)}</b></td><td>${esc(h.variety)}</td><td>${h.plants}</td><td><b>${h.kg||0} kg</b></td></tr>`;
+      });
+    }
+    hhTableHtml+='</table></div>';
+    const hhEl = document.getElementById('hydroHarvestTable');
+    if(hhEl) hhEl.innerHTML=hhTableHtml;
+
+    // 12. LISTS
+    const nurActEl = document.getElementById('nurActList');
+    if(nurActEl) nurActEl.innerHTML=(db.nurseryActivities||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.activity)}</b> • ${esc(x.site||'General')}<br>${x.date} • ${esc(x.details)}</div>`).join('')||'<span class="muted">No activities</span>';
+    
+    const fl=[
+      ...(db.fieldTransplants||[]).slice().reverse().map(x=>{
+        const isDirect = (x.method==='direct');
+        const tag = isDirect?'[Direct Seeding] ':x.method==='purchased'?'[Purchased Paudh] ':'[Nursery Shift] ';
+        const unitText = (isDirect && x.unitMode==='weight') ? ' kg' : ' plants';
+        return `<div class="item"><b>${tag}Sowing/Transplant</b> • ${esc(x.field)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • Qty: <b>${x.plants}${unitText}</b> ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
+      }),
+      ...(db.fieldHarvests||[]).slice().reverse().map(x=>`<div class="item"><b>Harvest</b> • ${esc(x.field)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • ${x.plants} units • ${x.kg||0} kg</div>`),
+      ...(db.fieldActivities||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)}</b> • ${esc(x.field)}<br>${x.date} • ${esc(x.note)}</div>`)
+    ];
+    const fListEl = document.getElementById('fieldList');
+    if(fListEl) fListEl.innerHTML=fl.join('')||'<span class="muted">No records yet</span>';
+    
+    const hl=[
+      ...(db.hydroTransplants||[]).slice().reverse().map(x=>{
+        const isDirect = (x.method==='direct');
+        const tag = isDirect?'[Direct Sown] ':x.method==='purchased'?'[Purchased Paudh] ':'[Nursery Shift] ';
+        const unitText = (isDirect && x.unitMode==='weight') ? ' kg' : ' plants';
+        return `<div class="item"><b>${tag}Transplant</b> • ${esc(x.tunnel)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • Qty: <b>${x.plants}${unitText}</b> ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
+      }),
+      ...(db.hydroActivities||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)}</b> • ${esc(x.section||'Tunnel')}<br>${x.date} • ${esc(x.note)}</div>`)
+    ];
+    const hListEl = document.getElementById('hydroList');
+    if(hListEl) hListEl.innerHTML=hl.join('')||'<span class="muted">No records yet</span>';
+
+    // 13. LABOUR, STOCK, FINANCE & DISEASE LIST
+    const lm={};
+    (db.labour||[]).forEach(x=>{const k=x.name.toLowerCase();if(!lm[k])lm[k]={name:x.name,days:0,paidAdv:0,paymentsTotal:0,type:x.type,wage:x.wage,monthly:x.monthlyWage||0};lm[k].days++;lm[k].paidAdv+=x.advance||0;lm[k].wage=x.wage;lm[k].monthly=x.monthlyWage||lm[k].monthly});
+    (db.labourPayments||[]).forEach(p=>{const k=(p.name||'').toLowerCase();if(!lm[k])lm[k]={name:p.name,days:0,paidAdv:0,paymentsTotal:0,type:'daily',wage:0,monthly:0};lm[k].paymentsTotal+=p.amount||0});
+    
+    const lListEl = document.getElementById('labourList');
+    if(lListEl) lListEl.innerHTML=(db.labour||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.name)}</b> • ${x.date} • ${x.type}<br>${esc(x.site)} • ${x.type==='salaried'?'Monthly ₹'+x.monthlyWage:'Daily ₹'+x.wage} • Advance ₹${x.advance}</div>`).join('')||'<span class="muted">No attendance</span>';
+    
+    const lPayEl = document.getElementById('labourPayList');
+    if(lPayEl) lPayEl.innerHTML=(db.labourPayments||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.name)}</b> • ₹${x.amount} (${esc(x.type)})<br>${x.date}</div>`).join('')||'<span class="muted">No payments</span>';
+    
+    const lSummEl = document.getElementById('labourSummary');
+    if(lSummEl) lSummEl.innerHTML='<div class="table-container"><table class="table"><tr><th>Labour</th><th>Type</th><th>Days</th><th>Payable</th><th>Paid / Adv</th><th>Balance</th></tr>'+Object.values(lm).map(x=>{const payable=x.type==='salaried'?x.monthly:x.days*x.wage;const totalDeducted=x.paidAdv+x.paymentsTotal;return `<tr><td>${esc(x.name)}</td><td>${x.type}</td><td>${x.days}</td><td>₹${payable.toFixed(2)}</td><td>₹${totalDeducted.toFixed(2)}</td><td><b>₹${(payable-totalDeducted).toFixed(2)}</b></td></tr>`}).join('')+'</table></div>';
+
+    const sm={};(db.stock||[]).forEach(x=>{if(!sm[x.item])sm[x.item]={unit:x.unit,bal:0,val:0};if(x.type==='IN'){sm[x.item].bal+=x.qty;sm[x.item].val+=x.qty*x.rate}else{sm[x.item].bal-=x.qty;sm[x.item].val-=x.qty*x.rate}});
+    const sSummEl = document.getElementById('stockSummary');
+    if(sSummEl) sSummEl.innerHTML='<table class="table"><tr><th>Item</th><th>Balance</th><th>Asset Value</th></tr>'+Object.entries(sm).map(([k,x])=>`<tr><td>${esc(k)}</td><td>${x.bal.toFixed(2)} ${esc(x.unit)}</td><td>₹${Math.max(0,x.val).toFixed(2)}</td></tr>`).join('')+'</table>';
+    
+    const sListEl2 = document.getElementById('stockList');
+    if(sListEl2) sListEl2.innerHTML=(db.stock||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.item)}</b> • ${x.type} ${x.qty} ${esc(x.unit)}<br>Rate ₹${x.rate.toFixed(2)} • ${x.date}</div>`).join('')||'<span class="muted">No stock</span>';
+    
+    renderStockItems();
+    
+    const wListEl = document.getElementById('waterList');
+    if(wListEl) wListEl.innerHTML=(db.water||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.site)}</b> • ${x.litres} L<br>${x.date} • ${esc(x.note)}</div>`).join('')||'<span class="muted">No water</span>';
+
+    const hRepEl = document.getElementById('harvestList');
+    if(hRepEl) hRepEl.innerHTML=(db.harvestReports||[]).slice().reverse().map(x=>`<div class="item"><b>${x.date} • ${esc(x.variety)}</b><br>Gross ${x.gross} kg • Net ${x.net} kg • Wastage ${x.wastage} kg • ₹${x.value}<br>${esc(x.buyer)} • ${x.status} • Receivable ₹${x.receivable}</div>`).join('')||'<span class="muted">No owner harvest reports</span>';
+    
+    const gRowEl = document.getElementById('grossRows');
+    if(gRowEl) gRowEl.innerHTML=CROPS.flatMap(c=>VARS[c]||[]).map(vr=>{const g=gross(v('hrDate')||today(),vr);return g?`<div class="item"><b>${esc(vr)}</b> • Gross ${g.toFixed(2)} kg</div>`:''}).join('')||'<span class="muted">No supervisor harvest for selected date</span>';
+    
+    const rr=runningExpenses(),totalRun=rr.reduce((a,x)=>a+x.amount,0),sales=(db.harvestReports||[]).filter(x=>x.date.startsWith(month())).reduce((a,x)=>a+x.value,0),pl=sales-totalRun;
+    
+    const rSummEl = document.getElementById('runningSummary');
+    if(rSummEl) rSummEl.innerHTML=`<b>Monthly Running Expenses: ₹${totalRun.toFixed(2)}</b><table class="table"><tr><th>Date</th><th>Head</th><th>Item</th><th>Amount</th></tr>${rr.map(x=>`<tr><td>${x.date}</td><td>${esc(x.head)}</td><td>${esc(x.item)}</td><td>₹${x.amount.toFixed(2)}</td></tr>`).join('')}</table>`;
+    
+    const plSummEl = document.getElementById('plSummary');
+    if(plSummEl) plSummEl.innerHTML=`<b>Sales / Confirmed Harvest Income: ₹${sales.toFixed(2)}</b><br>Running Expenses: ₹${totalRun.toFixed(2)}<br><strong>Profit / Loss before separate accrual adjustments: ₹${pl.toFixed(2)}</strong>`;
+    
+    const fListEl2 = document.getElementById('financeList');
+    if(fListEl2) fListEl2.innerHTML=(db.finance||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)} • ${esc(x.category)}</b> • ₹${x.amount}<br>${x.date} • ${esc(x.note)}</div>`).join('')||'<span class="muted">No direct finance entries</span>';
+
+    const dListEl = document.getElementById('diseaseList');
+    if(dListEl) dListEl.innerHTML=(db.disease||[]).slice().reverse().map(x=>`<div class="item">${x.photo?`<img src="${x.photo}" style="max-width:140px;border-radius:8px;margin-bottom:6px"><br>`:''}<b>${esc(x.crop)} • ${esc(x.symptom)}</b><br>${x.date} • Status: <b>${x.status||'Open'}</b><br>${esc(x.observation)}<br>${x.prevention?`<b>Owner prevention:</b> ${esc(x.prevention)}`:'<span class="badge">Awaiting owner response</span>'}${role==='owner'?`<div class="actions"><button type="button" onclick="addPrevention('${x.id}')">${x.prevention?'Update Prevention':'Add Prevention'}</button></div>`:''}</div>`).join('')||'<span class="muted">No disease cases recorded yet</span>';
+    
+    const gallListEl = document.getElementById('galleryList');
+    if(gallListEl) gallListEl.innerHTML=(db.gallery||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.crop)}</b> • ${x.date}<br><img src="${x.image}" style="max-width:100%;border-radius:9px;margin-top:5px"><br>${esc(x.note)}</div>`).join('')||'<span class="muted">No photos</span>';
+
+  }catch(err){
+    console.error("Render error caught:", err);
   }
-  hhTableHtml+='</table></div>';
-  document.getElementById('hydroHarvestTable').innerHTML=hhTableHtml;
-
-  // Activity list
-  document.getElementById('nurActList').innerHTML=(db.nurseryActivities||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.activity)}</b> • ${esc(x.site||'General')}<br>${x.date} • ${esc(x.details)}</div>`).join('')||'<span class="muted">No activities</span>';
-  
-  // RECENT RECORDS LIST (FIELD)
-  const fl=[
-    ...(db.fieldTransplants||[]).slice().reverse().map(x=>{
-      const isDirect = (x.method==='direct');
-      const tag = isDirect?'[Direct Seeding] ':x.method==='purchased'?'[Purchased Paudh] ':'[Nursery Shift] ';
-      const unitText = (isDirect && x.unitMode==='weight') ? ' kg' : ' plants';
-      return `<div class="item"><b>${tag}Sowing/Transplant</b> • ${esc(x.field)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • Qty: <b>${x.plants}${unitText}</b> ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
-    }),
-    ...(db.fieldHarvests||[]).slice().reverse().map(x=>`<div class="item"><b>Harvest</b> • ${esc(x.field)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • ${x.plants} units • ${x.kg||0} kg</div>`),
-    ...(db.fieldActivities||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)}</b> • ${esc(x.field)}<br>${x.date} • ${esc(x.note)}</div>`)
-  ];
-  document.getElementById('fieldList').innerHTML=fl.join('')||'<span class="muted">No records yet</span>';
-  
-  // RECENT RECORDS LIST (HYDRO)
-  const hl=[
-    ...(db.hydroTransplants||[]).slice().reverse().map(x=>{
-      const isDirect = (x.method==='direct');
-      const tag = isDirect?'[Direct Sown] ':x.method==='purchased'?'[Purchased Paudh] ':'[Nursery Shift] ';
-      const unitText = (isDirect && x.unitMode==='weight') ? ' kg' : ' plants';
-      return `<div class="item"><b>${tag}Transplant</b> • ${esc(x.tunnel)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • Qty: <b>${x.plants}${unitText}</b> ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
-    }),
-    ...(db.hydroActivities||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)}</b> • ${esc(x.section||'Tunnel')}<br>${x.date} • ${esc(x.note)}</div>`)
-  ];
-  document.getElementById('hydroList').innerHTML=hl.join('')||'<span class="muted">No records yet</span>';
-
-  // Labour
-  const lm={};
-  (db.labour||[]).forEach(x=>{const k=x.name.toLowerCase();if(!lm[k])lm[k]={name:x.name,days:0,paidAdv:0,paymentsTotal:0,type:x.type,wage:x.wage,monthly:x.monthlyWage||0};lm[k].days++;lm[k].paidAdv+=x.advance||0;lm[k].wage=x.wage;lm[k].monthly=x.monthlyWage||lm[k].monthly});
-  (db.labourPayments||[]).forEach(p=>{const k=(p.name||'').toLowerCase();if(!lm[k])lm[k]={name:p.name,days:0,paidAdv:0,paymentsTotal:0,type:'daily',wage:0,monthly:0};lm[k].paymentsTotal+=p.amount||0});
-  document.getElementById('labourList').innerHTML=(db.labour||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.name)}</b> • ${x.date} • ${x.type}<br>${esc(x.site)} • ${x.type==='salaried'?'Monthly ₹'+x.monthlyWage:'Daily ₹'+x.wage} • Advance ₹${x.advance}</div>`).join('')||'<span class="muted">No attendance</span>';
-  document.getElementById('labourPayList').innerHTML=(db.labourPayments||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.name)}</b> • ₹${x.amount} (${esc(x.type)})<br>${x.date}</div>`).join('')||'<span class="muted">No payments</span>';
-  document.getElementById('labourSummary').innerHTML='<div class="table-container"><table class="table"><tr><th>Labour</th><th>Type</th><th>Days</th><th>Payable</th><th>Paid / Adv</th><th>Balance</th></tr>'+Object.values(lm).map(x=>{const payable=x.type==='salaried'?x.monthly:x.days*x.wage;const totalDeducted=x.paidAdv+x.paymentsTotal;return `<tr><td>${esc(x.name)}</td><td>${x.type}</td><td>${x.days}</td><td>₹${payable.toFixed(2)}</td><td>₹${totalDeducted.toFixed(2)}</td><td><b>₹${(payable-totalDeducted).toFixed(2)}</b></td></tr>`}).join('')+'</table></div>';
-
-  // Stock & Water
-  const sm={};(db.stock||[]).forEach(x=>{if(!sm[x.item])sm[x.item]={unit:x.unit,bal:0,val:0};if(x.type==='IN'){sm[x.item].bal+=x.qty;sm[x.item].val+=x.qty*x.rate}else{sm[x.item].bal-=x.qty;sm[x.item].val-=x.qty*x.rate}});
-  document.getElementById('stockSummary').innerHTML='<table class="table"><tr><th>Item</th><th>Balance</th><th>Asset Value</th></tr>'+Object.entries(sm).map(([k,x])=>`<tr><td>${esc(k)}</td><td>${x.bal.toFixed(2)} ${esc(x.unit)}</td><td>₹${Math.max(0,x.val).toFixed(2)}</td></tr>`).join('')+'</table>';
-  document.getElementById('stockList').innerHTML=(db.stock||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.item)}</b> • ${x.type} ${x.qty} ${esc(x.unit)}<br>Rate ₹${x.rate.toFixed(2)} • ${x.date}</div>`).join('')||'<span class="muted">No stock</span>';
-  renderStockItems();
-  document.getElementById('waterList').innerHTML=(db.water||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.site)}</b> • ${x.litres} L<br>${x.date} • ${esc(x.note)}</div>`).join('')||'<span class="muted">No water</span>';
-
-  // Harvest reports & Finance
-  document.getElementById('harvestList').innerHTML=(db.harvestReports||[]).slice().reverse().map(x=>`<div class="item"><b>${x.date} • ${esc(x.variety)}</b><br>Gross ${x.gross} kg • Net ${x.net} kg • Wastage ${x.wastage} kg • ₹${x.value}<br>${esc(x.buyer)} • ${x.status} • Receivable ₹${x.receivable}</div>`).join('')||'<span class="muted">No owner harvest reports</span>';
-  document.getElementById('grossRows').innerHTML=CROPS.flatMap(c=>VARS[c]||[]).map(vr=>{const g=gross(v('hrDate')||today(),vr);return g?`<div class="item"><b>${esc(vr)}</b> • Gross ${g.toFixed(2)} kg</div>`:''}).join('')||'<span class="muted">No supervisor harvest for selected date</span>';
-  const rr=runningExpenses(),totalRun=rr.reduce((a,x)=>a+x.amount,0),sales=(db.harvestReports||[]).filter(x=>x.date.startsWith(month())).reduce((a,x)=>a+x.value,0),pl=sales-totalRun;
-  document.getElementById('runningSummary').innerHTML=`<b>Monthly Running Expenses: ₹${totalRun.toFixed(2)}</b><table class="table"><tr><th>Date</th><th>Head</th><th>Item</th><th>Amount</th></tr>${rr.map(x=>`<tr><td>${x.date}</td><td>${esc(x.head)}</td><td>${esc(x.item)}</td><td>₹${x.amount.toFixed(2)}</td></tr>`).join('')}</table>`;
-  document.getElementById('plSummary').innerHTML=`<b>Sales / Confirmed Harvest Income: ₹${sales.toFixed(2)}</b><br>Running Expenses: ₹${totalRun.toFixed(2)}<br><strong>Profit / Loss before separate accrual adjustments: ₹${pl.toFixed(2)}</strong>`;
-  document.getElementById('financeList').innerHTML=(db.finance||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)} • ${esc(x.category)}</b> • ₹${x.amount}<br>${x.date} • ${esc(x.note)}</div>`).join('')||'<span class="muted">No direct finance entries</span>';
-
-  // Disease protection panel rendering
-  document.getElementById('diseaseList').innerHTML=(db.disease||[]).slice().reverse().map(x=>`<div class="item">${x.photo?`<img src="${x.photo}" style="max-width:140px;border-radius:8px;margin-bottom:6px"><br>`:''}<b>${esc(x.crop)} • ${esc(x.symptom)}</b><br>${x.date} • Status: <b>${x.status||'Open'}</b><br>${esc(x.observation)}<br>${x.prevention?`<b>Owner prevention:</b> ${esc(x.prevention)}`:'<span class="badge">Awaiting owner response</span>'}${role==='owner'?`<div class="actions"><button onclick="addPrevention('${x.id}')">${x.prevention?'Update Prevention':'Add Prevention'}</button></div>`:''}</div>`).join('')||'<span class="muted">No disease cases recorded yet</span>';
-  document.getElementById('galleryList').innerHTML=(db.gallery||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.crop)}</b> • ${x.date}<br><img src="${x.image}" style="max-width:100%;border-radius:9px;margin-top:5px"><br>${esc(x.note)}</div>`).join('')||'<span class="muted">No photos</span>';
 }
 
 function downloadNurseryLifecycleReport(){
@@ -1255,7 +1306,7 @@ async function ownerBackupAndPurgeAll(){
     return alert("Galat PIN! Data delete nahi kiya gaya.");
   }
 
-  const conf = confirm("DHYAN DEIN: Kya aap saari purani trial entries (nursery, field, hydro, logs) permanently clear karna chahte hain?\n\nBackup aapke phone/device par download ho chuka hai.");
+  const conf = confirm("DHYAN DEIN: Kya aap saari purani trial entries permanently clear karna chahte hain?\n\nBackup aapke device par download ho chuka hai.");
   if(!conf) return;
 
   const currentPin = db.ownerPin;
