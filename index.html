@@ -62,7 +62,7 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;margin-top:6px}
 .gallery-thumb{width:100%;height:100px;object-fit:cover;border-radius:10px;border:1px solid #dce8e0}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(2px)}
-.modal-card{background:#fff;border-radius:18px;max-width:620px;width:100%;max-height:85vh;overflow-y:auto;padding:18px;box-shadow:0 12px 35px rgba(0,0,0,0.3)}
+.modal-card{background:#fff;border-radius:18px;max-width:650px;width:100%;max-height:85vh;overflow-y:auto;padding:18px;box-shadow:0 12px 35px rgba(0,0,0,0.3)}
 </style><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script></head><body>
 <header>
   <button class="menu" onclick="drawer(true)">☰</button>
@@ -97,7 +97,7 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
     <p class="muted" style="margin:0">Real-time status for 5 Sites & 15 Tunnels. Click any box to view details.</p>
   </div>
 
-  <!-- DASHBOARD DISEASE ALERT BOX (VISIBLE TO BOTH OWNER & SUPERVISOR) -->
+  <!-- DASHBOARD DISEASE ALERT BOX -->
   <div id="diseaseAlert" style="margin-bottom:12px"></div>
 
   <!-- DASHBOARD KPI CARDS -->
@@ -142,13 +142,15 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
     <div>
       <label class="muted" style="display:block;margin-bottom:3px">Entry Unit Mode:</label>
       <select id="fTUnitMode" onchange="unitModeChange('fT')">
-        <option value="weight">Seed Weight (kg / grams)</option>
+        <option value="weight_kg">Seed Weight in kg</option>
+        <option value="weight_gm">Seed Weight in Grams</option>
+        <option value="bunch">Bunch Count (Wild Rocket/Coltivata)</option>
         <option value="count">Seed Count (Total Seeds)</option>
       </select>
     </div>
     <div>
       <label class="muted" style="display:block;margin-bottom:3px">Quantity Value:</label>
-      <input id="fTQty" type="number" step=".01" min="0.01" placeholder="Enter Weight in kg">
+      <input id="fTQty" type="number" step=".01" min="0.01" placeholder="Enter Quantity">
     </div>
   </div>
   
@@ -182,13 +184,15 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
     <div>
       <label class="muted" style="display:block;margin-bottom:3px">Entry Unit Mode:</label>
       <select id="hTUnitMode" onchange="unitModeChange('hT')">
-        <option value="weight">Seed Weight (kg / grams)</option>
+        <option value="weight_kg">Seed Weight in kg</option>
+        <option value="weight_gm">Seed Weight in Grams</option>
+        <option value="bunch">Bunch Count (Wild Rocket/Coltivata)</option>
         <option value="count">Seed Count (Total Seeds)</option>
       </select>
     </div>
     <div>
       <label class="muted" style="display:block;margin-bottom:3px">Quantity Value:</label>
-      <input id="hTQty" type="number" step=".01" min="0.01" placeholder="Enter Weight in kg">
+      <input id="hTQty" type="number" step=".01" min="0.01" placeholder="Enter Quantity">
     </div>
   </div>
 
@@ -216,9 +220,13 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 <section id="harvest" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">⚖️ Harvest Report</div><div class="card"><div class="notice">Supervisor production harvests appear here. Owner enters Net Harvest, Wastage, Price/kg and buyer/payment details.</div><div id="grossRows" class="list"></div><div class="form owner-only"><input id="hrDate" type="date"><select id="hrCrop" onchange="updateVarieties('hrVar',this.value)"></select><select id="hrVar"></select><input id="hrNet" type="number" step=".01" placeholder="Net Harvest kg"><input id="hrPrice" type="number" step=".01" placeholder="Price ₹/kg"><input id="hrBuyer" placeholder="Buyer / market"><input id="hrReceived" type="number" step=".01" placeholder="Amount received"><select id="hrStatus"><option>Pending</option><option>Partially Paid</option><option>Fully Paid</option></select><input id="hrDue" type="date"><input id="hrPayDate" type="date"><input id="hrMode" placeholder="Payment mode/reference"><button type="button" class="primary" onclick="saveHarvestReport()">Save Owner Harvest Report</button></div></div><div id="harvestList" class="list"></div><button onclick="downloadCSV('harvestReports')">Download Harvest Report</button></section>
 <section id="finance" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">💰 Income & Expenses</div><div class="card"><div class="form"><input id="finDate" type="date"><select id="finType"><option>Expense</option><option>Income</option></select><input id="finCategory" placeholder="Category (Electricity/Rent/Transport/Other)"><input id="finAmount" type="number" step=".01" placeholder="₹ Amount"><textarea id="finNote" placeholder="Note"></textarea><button type="button" class="primary" onclick="saveObj('finance',{date:v('finDate'),type:v('finType'),category:v('finCategory'),amount:n('finAmount'),note:v('finNote')},'Finance entry saved')">Save</button></div></div><div class="section">Monthly Running Expenses</div><div id="runningSummary" class="card"></div><div class="section">Profit & Loss Statement</div><div id="plSummary" class="card"></div><div id="financeList" class="list"></div><button onclick="downloadCSV('finance')">Download Finance Report</button></section>
 
-<!-- DISEASE PROTECTION PANEL -->
+<!-- DISEASE PROTECTION PANEL WITH SITE & SUPERVISOR NAME -->
 <section id="disease" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🩺 Disease Protection</div><div class="card"><div class="form">
   <input id="dDate" type="date">
+  <div class="row">
+    <input id="dSite" placeholder="Target Site / Tunnel (e.g. Site 1 / T-2)">
+    <input id="dSupervisor" placeholder="Supervisor Name (Logged By)">
+  </div>
   <select id="dCropSelect"></select>
   <select id="dSymptomSelect">
     <option value="Yellowing / Chlorosis (Peeli Pattiyaan)">Yellowing / Chlorosis (Peeli Pattiyaan)</option>
@@ -680,8 +688,10 @@ function autoDetectUnit(prefix){
   const method = v(prefix+'Method');
   if(method!=='direct') return;
   const modeSel = document.getElementById(prefix+'UnitMode');
-  if(crop==='Garlic (Lahsun)' || crop==='Garden Peas (Matar)'){
-    modeSel.value = 'weight';
+  if(crop==='Wild Rocket' || crop==='Coltivata (Arugula)'){
+    modeSel.value = 'weight_gm';
+  } else if(crop==='Garlic (Lahsun)' || crop==='Garden Peas (Matar)'){
+    modeSel.value = 'weight_kg';
   }
   unitModeChange(prefix);
 }
@@ -689,42 +699,74 @@ function autoDetectUnit(prefix){
 function unitModeChange(prefix){
   const mode = v(prefix+'UnitMode');
   const inp = document.getElementById(prefix+'Qty');
-  if(mode==='weight'){
+  if(mode==='weight_kg'){
     inp.placeholder = 'Seed Weight in kg (e.g. 50 kg or 2.5 kg)';
+  } else if(mode==='weight_gm'){
+    inp.placeholder = 'Seed Weight in Grams (e.g. 50 gm, 100 gm)';
+  } else if(mode==='bunch'){
+    inp.placeholder = 'Bunch Count (e.g. 400 bunches)';
   } else {
     inp.placeholder = 'Seed Count (Numbers, e.g. 1500 seeds)';
   }
 }
 
+// TAILORED FORMULA ENGINE FOR CROPS (UPDATED METRICS)
 function calculateCropHarvest(crop, qty, unitMode){
-  let ratio = 1;
   let maturityDays = 60;
+  let estKg = 0;
 
-  if(crop.includes('Garlic')){
-    maturityDays = 150;
-    ratio = (unitMode==='weight') ? 6.0 : 0.04;
+  if(crop.includes('Rocket') || crop.includes('Coltivata') || crop.includes('Arugula')){
+    maturityDays = 35;
+    // 1 gm seed = 20 bunches
+    // Wild Rocket: 1 bunch = 5 gm (0.005 kg)
+    // Coltivata: 1 bunch = 10 gm (0.010 kg)
+    const bunchWeightKg = crop.includes('Coltivata') ? 0.010 : 0.005;
+
+    if(unitMode === 'bunch'){
+      estKg = qty * bunchWeightKg;
+    } else if(unitMode === 'weight_gm'){
+      estKg = (qty * 20) * bunchWeightKg; // 20 bunches per gm
+    } else if(unitMode === 'weight_kg'){
+      estKg = (qty * 1000 * 20) * bunchWeightKg;
+    } else { // count
+      estKg = (qty / 10) * bunchWeightKg;
+    }
   } else if(crop.includes('Peas')){
     maturityDays = 70;
-    ratio = (unitMode==='weight') ? 10.0 : 0.05;
-  } else if(crop.includes('Rocket') || crop.includes('Arugula') || crop.includes('Coltivata')){
-    maturityDays = 35;
-    ratio = (unitMode==='weight') ? 8.0 : 0.03;
-  } else if(crop.includes('Mooli') || crop.includes('Radish')){
-    maturityDays = 45;
-    ratio = (unitMode==='weight') ? 35.0 : 0.25;
-  } else if(crop.includes('Carrot')){
-    maturityDays = 85;
-    ratio = (unitMode==='weight') ? 30.0 : 0.12;
+    // 1 kg pea seeds = 150 kg fresh green pods
+    if(unitMode === 'weight_kg') estKg = qty * 150.0;
+    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 150.0;
+    else estKg = qty * 0.75;
   } else if(crop.includes('Beans')){
     maturityDays = 65;
-    ratio = (unitMode==='weight') ? 12.0 : 0.08;
+    // 1 kg bean seeds = 500 kg fresh harvest
+    if(unitMode === 'weight_kg') estKg = qty * 500.0;
+    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 500.0;
+    else estKg = qty * 2.5;
+  } else if(crop.includes('Garlic')){
+    maturityDays = 155;
+    // 1 kg cloves = 6 kg harvest
+    if(unitMode === 'weight_kg') estKg = qty * 6.0;
+    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 6.0;
+    else estKg = qty * 0.04;
+  } else if(crop.includes('Mooli') || crop.includes('Radish')){
+    maturityDays = 45;
+    if(unitMode === 'weight_kg') estKg = qty * 35.0;
+    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 35.0;
+    else estKg = qty * 0.25;
+  } else if(crop.includes('Carrot')){
+    maturityDays = 85;
+    if(unitMode === 'weight_kg') estKg = qty * 30.0;
+    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 30.0;
+    else estKg = qty * 0.12;
   } else {
     maturityDays = 50;
-    ratio = (unitMode==='weight') ? 5.0 : 0.15;
+    if(unitMode === 'weight_kg') estKg = qty * 5.0;
+    else if(unitMode === 'weight_gm') estKg = (qty / 1000) * 5.0;
+    else estKg = qty * 0.15;
   }
 
-  const estKg = (qty * ratio);
-  return { estKg, maturityDays, ratio };
+  return { estKg, maturityDays };
 }
 
 function saveFieldT(){
@@ -735,7 +777,7 @@ function saveFieldT(){
   let unitMode='count';
 
   if(m==='direct'){
-    unitMode = v('fTUnitMode')||'weight';
+    unitMode = v('fTUnitMode')||'weight_kg';
     q = n('fTQty');
   } else {
     q = n('fTStandardQty');
@@ -798,7 +840,7 @@ function saveHydroT(){
   let unitMode='count';
 
   if(m==='direct'){
-    unitMode = v('hTUnitMode')||'weight';
+    unitMode = v('hTUnitMode')||'weight_kg';
     q = n('hTQty');
   } else {
     q = n('hTStandardQty');
@@ -892,15 +934,19 @@ function saveStock(){const item=v('sItem'),unit=v('sUnit'),q=n('sQty');if(!item|
 function gross(date,variety){return (db.fieldHarvests||[]).filter(x=>x.date===date&&x.variety===variety).reduce((a,x)=>a+(Number(x.kg)||0),0)+(db.hydroHarvests||[]).filter(x=>x.date===date&&x.variety===variety).reduce((a,x)=>a+(Number(x.kg)||0),0)}
 function saveHarvestReport(){if(role!=='owner')return toast('Owner only');const date=v('hrDate')||today(),vr=v('hrVar'),grossKg=gross(date,vr),net=n('hrNet'),price=n('hrPrice');if(!grossKg)return toast('No supervisor harvest found for this date/variety');if(net<=0||net>grossKg)return toast('Net harvest must be >0 and <= gross');const value=net*price,received=n('hrReceived'),receivable=Math.max(0,value-received);if(!add('harvestReports',{date,crop:v('hrCrop'),variety:vr,gross:grossKg,net,wastage:Math.max(0,grossKg-net),price,buyer:v('hrBuyer'),value,status:v('hrStatus'),amountReceived:received,receivable,expectedPaymentDate:v('hrDue'),paymentDate:v('hrPayDate'),paymentMode:v('hrMode')}))return;toast('Owner harvest report saved');render()}
 
-/* AUTO-COMPRESSED PHOTO & DISEASE SAVER */
+/* AUTO-COMPRESSED PHOTO & DISEASE SAVER (SITE & SUPERVISOR LOGGING) */
 function saveDisease(){
   const crop = v('dCropSelect') || 'General';
   const symptom = v('dSymptomSelect') || 'General Observation';
+  const site = v('dSite') || 'Site 1';
+  const supervisor = v('dSupervisor') || 'General';
   const env = v('dEnv') || '';
   const obs = v('dObs') || '';
 
   const o = {
     date: v('dDate') || today(),
+    site: site,
+    supervisor: supervisor,
     crop: crop,
     symptom: symptom,
     environment: env,
@@ -955,24 +1001,22 @@ function saveDisease(){
   }
 }
 
-/* OWNER REPLIES -> SENDS ACTION TO SUPERVISOR */
 function addPrevention(idv){
   if(role!=='owner')return toast('Owner only access');
   const x=(db.disease||[]).find(z=>String(z.id)===String(idv));
   if(!x)return;
-  const p=prompt('Owner Prevention / Spray / Dose Order for Supervisor:', x.prevention||'');
+  const p=prompt(`Owner Prevention / Spray / Dose Order for Supervisor (${x.supervisor||'Supervisor'}):`, x.prevention||'');
   if(p===null)return;
   x.prevention=p;
-  x.status='Action Required'; // Sent to Supervisor
+  x.status='Action Required';
   if(update('disease',x)) toast('Order sent to Supervisor Dashboard!');
   render();
 }
 
-/* SUPERVISOR MARKS ACTION COMPLETED */
 function resolveDiseaseBySupervisor(idv){
   const x=(db.disease||[]).find(z=>String(z.id)===String(idv));
   if(!x)return;
-  const conf=confirm(`Kya aapne "${x.crop}" par Owner ka bataya spray/action execute kar diya hai?`);
+  const conf=confirm(`Kya aapne "${x.crop}" (${x.site}) par Owner ka bataya spray/action execute kar diya hai?`);
   if(!conf)return;
   x.status='Resolved';
   x.resolvedDate=today();
@@ -1007,18 +1051,26 @@ function openDirectSownModal(){
     cont.innerHTML = '<p class="muted">No direct sown batches logged yet.</p>';
   } else {
     const todayD = new Date(today());
-    let h = '<table class="table"><tr><th>Date / Site</th><th>Crop & Variety</th><th>Sown Qty</th><th>Age / Cycle</th><th>Est. Harvest</th></tr>';
+    let h = '<table class="table"><tr><th>Date / Site</th><th>Crop & Variety</th><th>Sown Qty</th><th>Age / Cycle</th><th>Expected Harvest</th><th>Est. Yield</th></tr>';
     directBatches.forEach(b=>{
       const age = Math.floor((todayD - new Date(b.date))/86400000);
-      const calc = calculateCropHarvest(b.crop||'', Number(b.plants)||0, b.unitMode||'weight');
-      const unitLabel = (b.unitMode==='weight')?'kg':'seeds';
+      const calc = calculateCropHarvest(b.crop||'', Number(b.plants)||0, b.unitMode||'weight_kg');
+      
+      let unitLabel = 'kg';
+      if(b.unitMode==='weight_gm') unitLabel = 'gm';
+      else if(b.unitMode==='bunch') unitLabel = 'bunches';
+      else if(b.unitMode==='count') unitLabel = 'seeds';
+
+      const expDate = new Date(new Date(b.date).getTime() + calc.maturityDays*86400000).toISOString().slice(0,10);
       const matureBadge = (age >= calc.maturityDays) ? '<span class="badge" style="background:#d1fae5;color:#065f46">Ready</span>' : `${age} / ${calc.maturityDays}d`;
+      
       h += `<tr>
         <td><b>${b.date}</b><br><span class="muted">${esc(b.site||'Site 1')} (${esc(b.field||b.tunnel||'Field')})</span></td>
         <td><b>${esc(b.crop)}</b><br><span class="muted">${esc(b.variety)}</span></td>
         <td>${b.plants} ${unitLabel}</td>
         <td>${matureBadge}</td>
-        <td><b>${calc.estKg.toFixed(1)} kg</b></td>
+        <td><b>${expDate}</b></td>
+        <td><b style="color:#134e35">${calc.estKg.toFixed(2)} kg</b></td>
       </tr>`;
     });
     h += '</table>';
@@ -1057,7 +1109,7 @@ function render(){
     if(document.getElementById('dReady')) document.getElementById('dReady').textContent=ready;
     if(document.getElementById('dHarvest')) document.getElementById('dHarvest').textContent=([...(db.fieldHarvests||[]),...(db.hydroHarvests||[])].filter(x=>x.date.startsWith(month())).reduce((a,x)=>a+(Number(x.kg)||0),0)).toFixed(2)+' kg';
 
-    // 1. DASHBOARD DISEASE ALERT BOX (BIDIRECTIONAL OWNER <-> SUPERVISOR)
+    // 1. DASHBOARD DISEASE ALERT BOX (BIDIRECTIONAL OWNER <-> SUPERVISOR WITH SITE/SUPERVISOR)
     const activeAlerts=(db.disease||[]).filter(x=>x.status==='Open'||x.status==='Action Required').slice(-5).reverse();
     const alertBox = document.getElementById('diseaseAlert');
     if(alertBox){
@@ -1076,12 +1128,12 @@ function render(){
                 </div>
                 ${x.photo?`<img src="${x.photo}" style="width:55px;height:55px;object-fit:cover;border-radius:8px;border:1px solid #dce8e0">`:''}
               </div>
-              <p class="muted" style="margin:4px 0">Date: ${x.date} ${x.environment?'| Env: '+esc(x.environment):''}</p>
+              <p class="muted" style="margin:4px 0">📍 <b>${esc(x.site||'Site 1')}</b> | Supervisor: <b>${esc(x.supervisor||'General')}</b> | Date: ${x.date}</p>
               ${x.observation?`<p style="font-size:12px;margin:3px 0"><b>Observation:</b> ${esc(x.observation)}</p>`:''}
               
               ${x.prevention ? `
                 <div style="margin-top:6px;padding:8px;background:rgba(255,255,255,0.7);border-radius:8px;border:1px solid #fed7aa">
-                  <b style="color:#c2410c">Owner's Order / Prevention:</b>
+                  <b style="color:#c2410c">Owner's Order / Instructions:</b>
                   <div style="font-size:12.5px;color:#9a3412;font-weight:600;margin-top:2px">${esc(x.prevention)}</div>
                 </div>
               ` : ''}
@@ -1179,26 +1231,27 @@ function render(){
     const dHydroEl = document.getElementById('dHydroAct');
     if(dHydroEl) dHydroEl.innerHTML=hDashHtml;
 
-    // 6. EXPECTED HARVEST BREAKDOWN
-    const expHarvestMap={};
-    [...(db.fieldTransplants||[]), ...(db.hydroTransplants||[])].forEach(t=>{
-      const s=t.site||'Site 1';
-      const k=`${s}___${t.crop}___${t.variety}___${t.method||'nursery'}`;
-      if(!expHarvestMap[k]) expHarvestMap[k]={site:s, crop:t.crop, plant:t.variety, qty:0, method:t.method||'nursery', unitMode:t.unitMode||'count'};
-      expHarvestMap[k].qty+=(Number(t.plants)||0);
-    });
-
-    const expRows=Object.values(expHarvestMap).filter(x=>x.qty>0);
-    let expTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Crop (Variety)</th><th>Method</th><th>Standing Qty</th><th>Expected Harvest</th></tr>';
-    if(!expRows.length){
-      expTableHtml+='<tr><td colspan="5" class="muted">No active standing crops</td></tr>';
+    // 6. EXPECTED HARVEST BREAKDOWN (HARVEST DATE & QUANTITY ADDED)
+    const allCropsList = [...(db.fieldTransplants||[]), ...(db.hydroTransplants||[])].filter(t=>t.plants>0);
+    let expTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Crop & Variety</th><th>Method</th><th>Sown Date</th><th>Est. Harvest Date</th><th>Est. Harvest (kg)</th></tr>';
+    
+    if(!allCropsList.length){
+      expTableHtml+='<tr><td colspan="6" class="muted">No active standing crops</td></tr>';
     } else {
-      expRows.forEach(r=>{
+      allCropsList.slice(-10).reverse().forEach(r=>{
         const isDirect = (r.method==='direct');
-        const calc = isDirect ? calculateCropHarvest(r.crop||'', r.qty, r.unitMode) : { estKg: (r.qty*0.15) };
+        const calc = isDirect ? calculateCropHarvest(r.crop||'', r.plants||0, r.unitMode||'weight_kg') : { estKg: (r.plants*0.15), maturityDays: 40 };
+        const harvestDate = new Date(new Date(r.date).getTime() + calc.maturityDays*86400000).toISOString().slice(0,10);
         const methodLabel = isDirect?'<span class="badge badge-direct">Direct Sown</span>':r.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
-        const unitText = (isDirect && r.unitMode==='weight') ? ' kg' : ' plants';
-        expTableHtml+=`<tr><td><b>${esc(r.site)}</b></td><td>${esc(r.crop)} (${esc(r.plant)})</td><td>${methodLabel}</td><td>${r.qty}${unitText}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
+        
+        expTableHtml+=`<tr>
+          <td><b>${esc(r.site||'Site 1')}</b></td>
+          <td>${esc(r.crop)}<br><span class="muted">${esc(r.variety)}</span></td>
+          <td>${methodLabel}</td>
+          <td>${r.date}</td>
+          <td><b>${harvestDate}</b></td>
+          <td><b style="color:#134e35">${calc.estKg.toFixed(2)} kg</b></td>
+        </tr>`;
       });
     }
     expTableHtml+='</table></div>';
@@ -1281,10 +1334,10 @@ function render(){
       hydroTrans.forEach(t=>{
         const tD=new Date(t.date);
         const isDirect = (t.method==='direct');
-        const calc = isDirect ? calculateCropHarvest(t.crop||'', Number(t.plants)||0, t.unitMode||'weight') : { estKg: (Number(t.plants) * 0.15), maturityDays: 40 };
+        const calc = isDirect ? calculateCropHarvest(t.crop||'', Number(t.plants)||0, t.unitMode||'weight_kg') : { estKg: (Number(t.plants) * 0.15), maturityDays: 40 };
         const expD=new Date(tD.getTime() + calc.maturityDays*86400000).toISOString().slice(0,10);
         const methodBadge = isDirect?'<span class="badge badge-direct">Direct</span>':t.method==='purchased'?'<span class="badge badge-purchased">Purchased</span>':'<span class="badge">Nursery</span>';
-        htTableHtml+=`<tr><td>${esc(t.site||'Site 1')}</td><td><b>${esc(t.tunnel)}</b></td><td>${esc(t.variety)} (${t.plants})</td><td>${methodBadge}</td><td>${t.date}</td><td>${expD}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
+        htTableHtml+=`<tr><td>${esc(t.site||'Site 1')}</td><td><b>${esc(t.tunnel)}</b></td><td>${esc(t.variety)} (${t.plants})</td><td>${methodBadge}</td><td>${t.date}</td><td>${expD}</td><td><b>${calc.estKg.toFixed(2)} kg</b></td></tr>`;
       });
     }
     htTableHtml+='</table></div>';
@@ -1313,7 +1366,13 @@ function render(){
       ...(db.fieldTransplants||[]).slice().reverse().map(x=>{
         const isDirect = (x.method==='direct');
         const tag = isDirect?'[Direct Seeding] ':x.method==='purchased'?'[Purchased Paudh] ':'[Nursery Shift] ';
-        const unitText = (isDirect && x.unitMode==='weight') ? ' kg' : ' plants';
+        let unitText = ' plants';
+        if(isDirect){
+          if(x.unitMode==='weight_gm') unitText = ' gm';
+          else if(x.unitMode==='bunch') unitText = ' bunches';
+          else if(x.unitMode==='weight_kg') unitText = ' kg';
+          else unitText = ' seeds';
+        }
         return `<div class="item"><b>${tag}Sowing/Transplant</b> • ${esc(x.field)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • Qty: <b>${x.plants}${unitText}</b> ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
       }),
       ...(db.fieldHarvests||[]).slice().reverse().map(x=>`<div class="item"><b>Harvest</b> • ${esc(x.field)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • ${x.plants} units • ${x.kg||0} kg</div>`),
@@ -1326,7 +1385,13 @@ function render(){
       ...(db.hydroTransplants||[]).slice().reverse().map(x=>{
         const isDirect = (x.method==='direct');
         const tag = isDirect?'[Direct Sown] ':x.method==='purchased'?'[Purchased Paudh] ':'[Nursery Shift] ';
-        const unitText = (isDirect && x.unitMode==='weight') ? ' kg' : ' plants';
+        let unitText = ' plants';
+        if(isDirect){
+          if(x.unitMode==='weight_gm') unitText = ' gm';
+          else if(x.unitMode==='bunch') unitText = ' bunches';
+          else if(x.unitMode==='weight_kg') unitText = ' kg';
+          else unitText = ' seeds';
+        }
         return `<div class="item"><b>${tag}Transplant</b> • ${esc(x.tunnel)} • ${esc(x.crop)} (${esc(x.variety)})<br>${x.date} • Qty: <b>${x.plants}${unitText}</b> ${x.vendor?`• Vendor: ${esc(x.vendor)}`:''}</div>`;
       }),
       ...(db.hydroActivities||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)}</b> • ${esc(x.section||'Tunnel')}<br>${x.date} • ${esc(x.note)}</div>`)
@@ -1377,13 +1442,14 @@ function render(){
     const fListEl2 = document.getElementById('financeList');
     if(fListEl2) fListEl2.innerHTML=(db.finance||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)} • ${esc(x.category)}</b> • ₹${x.amount}<br>${x.date} • ${esc(x.note)}</div>`).join('')||'<span class="muted">No direct finance entries</span>';
 
-    // 14. DISEASE PROTECTION TAB DETAILS
+    // 14. DISEASE PROTECTION TAB DETAILS (WITH SITE & SUPERVISOR DISPLAY)
     const dListEl = document.getElementById('diseaseList');
     if(dListEl) dListEl.innerHTML=(db.disease||[]).slice().reverse().map(x=>`
       <div class="item">
         ${x.photo?`<img src="${x.photo}" style="max-width:140px;border-radius:10px;margin-bottom:7px"><br>`:''}
         <b>${esc(x.crop)} • ${esc(x.symptom)}</b><br>
-        <span class="muted">Date: ${x.date} | Status: <b>${x.status||'Open'}</b></span><br>
+        <span class="muted">📍 Site: <b>${esc(x.site||'Site 1')}</b> | Supervisor: <b>${esc(x.supervisor||'General')}</b> | Date: ${x.date}</span><br>
+        <span class="muted">Status: <b>${x.status||'Open'}</b></span><br>
         ${esc(x.observation)}<br>
         ${x.prevention?`<div style="margin-top:6px;padding:7px;background:#fef3c7;border-radius:7px;color:#92400e"><b>Owner Instructions:</b> ${esc(x.prevention)}</div>`:''}<br>
         <div class="actions">
