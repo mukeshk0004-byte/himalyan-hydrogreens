@@ -19,15 +19,15 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
-      - name: Setup Gradle 7.6.4
+      - name: Setup Gradle 8.5
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '7.6.4'
+          gradle-version: '8.5'
 
-      - name: Install Android SDK 33 & Build Tools
+      - name: Install Android SDK 34 & Build Tools
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-33" "build-tools;33.0.2"
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -44,7 +44,7 @@ jobs:
           rm -rf www/*
           cp -r ../../* www/ || true
           rm -rf www/.git www/.github www/app-build
-          cordova platform add android@12.0.1
+          cordova platform add android@13.0.0
           cordova build android --debug
 
       - name: Upload APK Artifact
