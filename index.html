@@ -168,7 +168,7 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 <div class="section">Recent / Today's Records</div><div id="fieldList" class="list"></div></section>
 
 <!-- HYDROPONIC SECTION WITH LIVE TABLES -->
-<section id="hydro" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">💧 Hydroponic</div><div class="tabs"><button id="ht1" class="active" onclick="hydroTab('t')">Transplant / Sowing</button><button id="ht2" onclick="hydroTab('h')">Harvest</button><button id="ht3" onclick="hydroTab('a')">Daily Activities</button></div>
+<section id="hydro" class="panel"><button class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">💧 Hydroponic</div><div class="tabs"><button id="ht1" class="active" onclick="hydroTab('t')">Transplant / Sowing</button><button id="ht2" class="active" onclick="hydroTab('h')">Harvest</button><button id="ht3" onclick="hydroTab('a')">Daily Activities</button></div>
 <div id="hydroT" class="card"><div class="form">
   <select id="hTMethod" onchange="hydroMethodChange()">
     <option value="nursery">From Farm Nursery (Shift)</option>
@@ -327,6 +327,39 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 <script>
 'use strict';
 const KEY='HHG_V19_DB';const ROLEKEY='HHG_V19_ROLE';
+const IDB_NAME='HHG_PERMANENT_VAULT';
+const IDB_STORE='farm_state';
+
+/* PERMANENT INDEXEDDB VAULT (PREVENTS DATA LOSS ON REOPEN) */
+function openVault(){
+  return new Promise((resolve,reject)=>{
+    if(!window.indexedDB) return reject('No IDB');
+    const req=indexedDB.open(IDB_NAME,1);
+    req.onupgradeneeded=()=>req.result.createObjectStore(IDB_STORE);
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+
+async function saveToVault(jsonStr){
+  try{
+    const idb=await openVault();
+    const tx=idb.transaction(IDB_STORE,'readwrite');
+    tx.objectStore(IDB_STORE).put(jsonStr,KEY);
+  }catch(e){console.warn('Vault save skipped',e);}
+}
+
+async function loadFromVault(){
+  try{
+    const idb=await openVault();
+    return await new Promise((resolve)=>{
+      const tx=idb.transaction(IDB_STORE,'readonly');
+      const req=tx.objectStore(IDB_STORE).get(KEY);
+      req.onsuccess=()=>resolve(req.result||null);
+      req.onerror=()=>resolve(null);
+    });
+  }catch(e){return null;}
+}
 
 const CROPS=[
   'Garlic (Lahsun)',
@@ -412,7 +445,7 @@ function triggerInstallApp(){
 
 function emptyDB(){
   return {
-    version:22,
+    version:23,
     ownerPin:'2580',
     cropConfigs: Object.assign({}, DEFAULT_CROP_FORMULAS),
     nursery:[],
@@ -443,16 +476,22 @@ function v(id){return (document.getElementById(id)?.value||'').trim()}
 function n(id){return Number(document.getElementById(id)?.value)||0}
 function esc(x){return String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 
-function load(){
+async function load(){
   try{
-    const raw=localStorage.getItem(KEY);
+    let raw=localStorage.getItem(KEY);
+    if(!raw){
+      raw=await loadFromVault();
+      if(raw) localStorage.setItem(KEY,raw);
+    }
     if(raw){
       const old=JSON.parse(raw);
       db=Object.assign(emptyDB(),old);
-      db.version=22;
+      db.version=23;
       if(!db.cropConfigs) db.cropConfigs = Object.assign({}, DEFAULT_CROP_FORMULAS);
       SYNC_TABLES.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
-      localStorage.setItem(KEY,JSON.stringify(db));
+      const updatedStr=JSON.stringify(db);
+      localStorage.setItem(KEY,updatedStr);
+      saveToVault(updatedStr);
     }
   }catch(e){
     toast('Could not read saved farm data');
@@ -462,11 +501,16 @@ function load(){
 function persist(){
   try{
     const raw=JSON.stringify(db);
-    localStorage.setItem(KEY,raw);
+    saveToVault(raw);
+    try{
+      localStorage.setItem(KEY,raw);
+    }catch(lsErr){
+      console.warn('localStorage limit reached, saved in IndexedDB vault');
+    }
     if(window.cloudReady) queueCloudPush();
     return true;
   }catch(e){
-    toast('Storage full! Purani photos delete karein ya compress karein.');
+    toast('Storage error! Purani photos delete karein.');
     return false;
   }
 }
@@ -512,7 +556,6 @@ function go(targetId, fromBackHistory = false){
       if(rb) rb.textContent = 'Role: ' + role;
     }
     
-    // RESTRICT OWNER-ONLY PANELS (FINANCE & CUSTOM FORMULAS)
     if((targetId==='finance' || targetId==='formulaMgr') && role!=='owner'){
       toast('Owner only access');
       return;
@@ -600,8 +643,8 @@ function logout(){
 
 function updateOwnerPin(){if(role!=='owner')return toast('Owner only');const np=v('setNewPin');if(!np||np.length<4)return toast('Passcode must be at least 4 digits');db.ownerPin=np;persist();document.getElementById('setNewPin').value='';toast('Owner passcode updated successfully')}
 
-function init(){
-  load();
+async function init(){
+  await load();
   populate();
   const cc=document.getElementById('cloudConfig');
   if(cc&&!cc.value)cc.value=JSON.stringify(getCloudConfig(),null,2);
@@ -798,7 +841,6 @@ function unitModeChange(prefix){
   }
 }
 
-// DYNAMIC CONFIG-DRIVEN FORMULA ENGINE (UPDATED WITH ALL USER RATIOS)
 function calculateCropHarvest(crop, qty, unitMode){
   const cfgs = db.cropConfigs || DEFAULT_CROP_FORMULAS;
   const c = cfgs[crop] || { days: 50, window: 20, yieldVal: 1.0, basis: 'per_plant' };
@@ -808,26 +850,23 @@ function calculateCropHarvest(crop, qty, unitMode){
   let harvestWindow = c.window || 20;
   let weeklyRate = 0;
 
-  // 1. Wild Rocket / Coltivata (100 gm seed = 50 kg per cut x 3 cuts = 150 kg total)
   if(crop.includes('Wild Rocket') || crop.includes('Coltivata')){
     maturityDays = c.days || 35;
     if(unitMode === 'bunch'){
-      estKg = qty * 0.075; // 25gm per cut x 3 cuts = 75gm total
+      estKg = qty * 0.075;
     } else if(unitMode === 'weight_gm'){
-      estKg = qty * (c.yieldVal || 1.5); // 100g = 150kg (1g = 1.5kg)
+      estKg = qty * (c.yieldVal || 1.5);
     } else if(unitMode === 'weight_kg'){
       estKg = (qty * 1000) * (c.yieldVal || 1.5);
     } else {
       estKg = (qty / 10) * 0.075;
     }
   } 
-  // 2. Direct kg-ratio crops (Matar 150x, Lahsun 10x, Coriander 100x, Beans 500x)
   else if(c.basis === 'per_kg'){
     if(unitMode === 'weight_kg') estKg = qty * c.yieldVal;
     else if(unitMode === 'weight_gm') estKg = (qty / 1000) * c.yieldVal;
     else estKg = (qty / 100) * (c.yieldVal / 10);
   }
-  // 3. Continuous picking crops (Cherry Tomato, Capsicums)
   else if(c.basis === 'per_plant'){
     estKg = qty * c.yieldVal;
     const weeks = Math.max(1, Math.round(harvestWindow / 7));
@@ -1005,6 +1044,30 @@ function saveStock(){const item=v('sItem'),unit=v('sUnit'),q=n('sQty');if(!item|
 function gross(date,variety){return (db.fieldHarvests||[]).filter(x=>x.date===date&&x.variety===variety).reduce((a,x)=>a+(Number(x.kg)||0),0)+(db.hydroHarvests||[]).filter(x=>x.date===date&&x.variety===variety).reduce((a,x)=>a+(Number(x.kg)||0),0)}
 function saveHarvestReport(){if(role!=='owner')return toast('Owner only');const date=v('hrDate')||today(),vr=v('hrVar'),grossKg=gross(date,vr),net=n('hrNet'),price=n('hrPrice');if(!grossKg)return toast('No supervisor harvest found for this date/variety');if(net<=0||net>grossKg)return toast('Net harvest must be >0 and <= gross');const value=net*price,received=n('hrReceived'),receivable=Math.max(0,value-received);if(!add('harvestReports',{date,crop:v('hrCrop'),variety:vr,gross:grossKg,net,wastage:Math.max(0,grossKg-net),price,buyer:v('hrBuyer'),value,status:v('hrStatus'),amountReceived:received,receivable,expectedPaymentDate:v('hrDue'),paymentDate:v('hrPayDate'),paymentMode:v('hrMode')}))return;toast('Owner harvest report saved');render()}
 
+/* IMAGE COMPRESSION HELPER */
+function compressImage(file, maxWidth, quality, callback){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const img = new Image();
+    img.onload = function(){
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      callback(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
 /* AUTO-COMPRESSED PHOTO & DISEASE SAVER */
 function saveDisease(){
   const crop = v('dCropSelect') || 'General';
@@ -1031,38 +1094,16 @@ function saveDisease(){
   const file = fileInput.files[0];
 
   if(file){
-    const reader = new FileReader();
-    reader.onload = function(e){
-      const img = new Image();
-      img.onload = function(){
-        const canvas = document.createElement('canvas');
-        const MAX_WIDTH = 500;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > MAX_WIDTH) {
-          height = Math.round((height * MAX_WIDTH) / width);
-          width = MAX_WIDTH;
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-
-        o.photo = canvas.toDataURL('image/jpeg', 0.5);
-
-        if(add('disease', o)){
-          toast('Disease alert saved!');
-          fileInput.value = '';
-          document.getElementById('dObs').value = '';
-          document.getElementById('dEnv').value = '';
-          render();
-        }
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+    compressImage(file, 500, 0.5, (compressedDataUrl)=>{
+      o.photo = compressedDataUrl;
+      if(add('disease', o)){
+        toast('Disease alert saved!');
+        fileInput.value = '';
+        document.getElementById('dObs').value = '';
+        document.getElementById('dEnv').value = '';
+        render();
+      }
+    });
   } else {
     if(!add('disease', o)) return;
     toast('Disease alert saved!');
@@ -1125,7 +1166,26 @@ function saveCropConfig(){
   render();
 }
 
-function saveGallery(){const f=document.getElementById('gFile').files[0];if(!f)return toast('Choose image');const r=new FileReader();r.onload=()=>{if(add('gallery',{date:v('gDate')||today(),crop:v('gCrop'),note:v('gNote'),image:r.result,name:f.name}))toast('Photo saved');render()};r.readAsDataURL(f)}
+/* AUTO-COMPRESSED GALLERY SAVER (PREVENTS STORAGE CRASH) */
+function saveGallery(){
+  const fileInput = document.getElementById('gFile');
+  const f = fileInput.files[0];
+  if(!f) return toast('Choose image');
+  compressImage(f, 600, 0.55, (compressedDataUrl)=>{
+    if(add('gallery',{
+      date:v('gDate')||today(),
+      crop:v('gCrop'),
+      note:v('gNote'),
+      image:compressedDataUrl,
+      name:f.name
+    })){
+      toast('Photo saved & compressed!');
+      fileInput.value = '';
+      document.getElementById('gNote').value = '';
+      render();
+    }
+  });
+}
 
 function mature(){
   let total=0;
@@ -1210,7 +1270,6 @@ function render(){
     if(document.getElementById('dReady')) document.getElementById('dReady').textContent=ready;
     if(document.getElementById('dHarvest')) document.getElementById('dHarvest').textContent=([...(db.fieldHarvests||[]),...(db.hydroHarvests||[])].filter(x=>x.date.startsWith(month())).reduce((a,x)=>a+(Number(x.kg)||0),0)).toFixed(2)+' kg';
 
-    // 1. DASHBOARD DISEASE ALERT BOX
     const activeAlerts=(db.disease||[]).filter(x=>x.status==='Open'||x.status==='Action Required').slice(-5).reverse();
     const alertBox = document.getElementById('diseaseAlert');
     if(alertBox){
@@ -1264,13 +1323,11 @@ function render(){
       }
     }
 
-    // 2. DASHBOARD MANPOWER
     const mp={};
     (db.labour||[]).filter(x=>x.date===today()).forEach(x=>mp[x.site||'Site 1']=(mp[x.site||'Site 1']||0)+1);
     const mpEl = document.getElementById('dManpower');
     if(mpEl) mpEl.innerHTML=Object.entries(mp).map(([k,z])=>`<b>${esc(k)}</b>: ${z} present`).join('<br>')||'<span class="muted">No attendance today</span>';
 
-    // 3. DASHBOARD NURSERY ACTIVITIES
     const nurSiteData={};
     (db.nurseryActivities||[]).filter(x=>x.date===today()).forEach(x=>{
       const s=x.site||'General';
@@ -1296,7 +1353,6 @@ function render(){
     const dNurEl = document.getElementById('dNurAct');
     if(dNurEl) dNurEl.innerHTML=nurDashboardHtml;
 
-    // 4. DASHBOARD OPEN FIELD ACTIVITIES
     const fSiteData={};
     (db.fieldActivities||[]).filter(x=>x.date===today()).forEach(x=>{
       const s=x.site||'Site 1';
@@ -1314,7 +1370,6 @@ function render(){
     const dFieldEl = document.getElementById('dFieldAct');
     if(dFieldEl) dFieldEl.innerHTML=fDashHtml;
 
-    // 5. DASHBOARD HYDROPONIC ACTIVITIES
     const hSiteData={};
     (db.hydroActivities||[]).filter(x=>x.date===today()).forEach(x=>{
       const s=x.site||'Site 1';
@@ -1332,7 +1387,6 @@ function render(){
     const dHydroEl = document.getElementById('dHydroAct');
     if(dHydroEl) dHydroEl.innerHTML=hDashHtml;
 
-    // 6. EXPECTED HARVEST BREAKDOWN (WITH DETAILED HARVEST DATES & WEEKLY FORECASTS)
     const allCropsList = [...(db.fieldTransplants||[]), ...(db.hydroTransplants||[])].filter(t=>t.plants>0);
     let expTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Crop & Variety</th><th>Method</th><th>Sown Date</th><th>Est. Harvest Date</th><th>Total Yield</th><th>Weekly Picking</th></tr>';
     
@@ -1362,13 +1416,11 @@ function render(){
     const dBreakEl = document.getElementById('dBreakdown');
     if(dBreakEl) dBreakEl.innerHTML=expTableHtml;
 
-    // 7. RECENT 7 DAYS PHOTOS
     const cutoff=new Date();cutoff.setDate(cutoff.getDate()-7);
     const recentImgs=(db.gallery||[]).filter(x=>new Date(x.date)>=cutoff).slice(-8).reverse();
     const dGallEl = document.getElementById('dGalleryPreview');
     if(dGallEl) dGallEl.innerHTML=recentImgs.length?`<div class="gallery-grid">${recentImgs.map(x=>`<img src="${x.image}" title="${esc(x.crop)} -${x.date}" class="gallery-thumb" onclick="go('gallery')">`).join('')}</div>`:'<span class="muted">No photos uploaded in the last 7 days</span>';
 
-    // 8. ACTIVE FORMULA RULES LIST IN FORMULA MANAGER
     const fRulesEl = document.getElementById('formulaRulesList');
     if(fRulesEl){
       const cfgs = db.cropConfigs || DEFAULT_CROP_FORMULAS;
@@ -1385,7 +1437,6 @@ function render(){
       `).join('');
     }
 
-    // 9. SEEDLING BATCHES LIST
     const todayD=new Date(today());
     const activeSeeds=(db.nursery||[]).filter(x=>{const age=Math.floor((todayD-new Date(x.date))/86400000);return age<=45}).sort((a,b)=>b.date.localeCompare(a.date));
     let nTableHtml='<div class="table-container"><table class="table"><tr><th>Date</th><th>Plant</th><th>Variety</th><th>Sown</th><th>Mortality</th><th>Available</th><th>Action</th></tr>';
@@ -1405,7 +1456,6 @@ function render(){
     const sListEl = document.getElementById('seedList');
     if(sListEl) sListEl.innerHTML=nTableHtml;
 
-    // 10. PENDING MORTALITY BATCHES
     const pendingMortBatches=(db.nursery||[]).filter(x=>{
       const sid = String(x.id);
       return !(db.nurseryMortality||[]).some(y=>String(y.seedlingId)===sid);
@@ -1424,7 +1474,6 @@ function render(){
       `).join(''):'<div class="notice">✅ All batches updated! No pending batches for mortality.</div>';
     }
 
-    // 11. AVAILABLE NURSERY STOCK TABLE
     let nurStockTableHtml='<div class="table-container"><table class="table"><tr><th>Plant Name (Variety)</th><th>Available Plants</th><th>Ready to Transplant</th></tr>';
     let hasStock=false;
     CROPS.flatMap(c=>VARS[c]||[]).forEach(vr=>{
@@ -1446,7 +1495,6 @@ function render(){
     const nStockEl = document.getElementById('nurStockTable');
     if(nStockEl) nStockEl.innerHTML=nurStockTableHtml;
 
-    // 12. HYDROPONIC TABLES
     let htTableHtml='<div class="table-container"><table class="table"><tr><th>Site</th><th>Tunnel</th><th>Plant / Variety</th><th>Type</th><th>Transplant Date</th><th>Expected Harvest</th><th>Expected kg</th></tr>';
     const hydroTrans=(db.hydroTransplants||[]).slice().reverse();
     if(!hydroTrans.length){
@@ -1479,7 +1527,6 @@ function render(){
     const hhEl = document.getElementById('hydroHarvestTable');
     if(hhEl) hhEl.innerHTML=hhTableHtml;
 
-    // 13. ACTIVITY LISTS
     const nurActEl = document.getElementById('nurActList');
     if(nurActEl) nurActEl.innerHTML=(db.nurseryActivities||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.activity)}</b> • ${esc(x.site||'General')}<br>${x.date} • ${esc(x.details)}</div>`).join('')||'<span class="muted">No activities</span>';
     
@@ -1520,7 +1567,6 @@ function render(){
     const hListEl = document.getElementById('hydroList');
     if(hListEl) hListEl.innerHTML=hl.join('')||'<span class="muted">No records yet</span>';
 
-    // 14. LABOUR, STOCK, FINANCE & DISEASE LIST
     const lm={};
     (db.labour||[]).forEach(x=>{const k=x.name.toLowerCase();if(!lm[k])lm[k]={name:x.name,days:0,paidAdv:0,paymentsTotal:0,type:x.type,wage:x.wage,monthly:x.monthlyWage||0};lm[k].days++;lm[k].paidAdv+=x.advance||0;lm[k].wage=x.wage;lm[k].monthly=x.monthlyWage||lm[k].monthly});
     (db.labourPayments||[]).forEach(p=>{const k=(p.name||'').toLowerCase();if(!lm[k])lm[k]={name:p.name,days:0,paidAdv:0,paymentsTotal:0,type:'daily',wage:0,monthly:0};lm[k].paymentsTotal+=p.amount||0});
@@ -1563,7 +1609,6 @@ function render(){
     const fListEl2 = document.getElementById('financeList');
     if(fListEl2) fListEl2.innerHTML=(db.finance||[]).slice().reverse().map(x=>`<div class="item"><b>${esc(x.type)} • ${esc(x.category)}</b> • ₹${x.amount}<br>${x.date} • ${esc(x.note)}</div>`).join('')||'<span class="muted">No direct finance entries</span>';
 
-    // 15. DISEASE PROTECTION TAB DETAILS
     const dListEl = document.getElementById('diseaseList');
     if(dListEl) dListEl.innerHTML=(db.disease||[]).slice().reverse().map(x=>`
       <div class="item">
@@ -1660,7 +1705,7 @@ async function ownerBackupAndPurgeAll(){
   render();
 }
 
-/* CLOUD SYNC V20 */
+/* CLOUD SYNC V23 WITH OFFLINE PERSISTENCE */
 let cloudApp=null, cloudAuth=null, cloudFs=null, cloudUser=null, cloudReady=false, cloudSyncBusy=false, cloudProfile=null;
 const BUILT_IN_FIREBASE_CONFIG={apiKey:'AIzaSyADFH9kRt7A6MvmwSHerGUpHiHMKtiillY',authDomain:'himalyan-hydrogreens.firebaseapp.com',projectId:'himalayan-hydrogreens',storageBucket:'himalayan-hydrogreens.firebasestorage.app',messagingSenderId:'431386991689',appId:'1:431386991689:web:c90cb47f6c252757def398'};
 const CLOUD_CONFIG_KEY='HHG_FIREBASE_CONFIG_V20', CLOUD_FARM_KEY='HHG_FIREBASE_FARM_V20', CLOUD_PENDING_KEY='HHG_CLOUD_PENDING_V20';
@@ -1671,11 +1716,11 @@ function getFarmId(){return localStorage.getItem(CLOUD_FARM_KEY)||'himalyan-hydr
 function setCloudStatus(msg,ok=false){const el=document.getElementById('cloudStatus');if(el){el.textContent=msg;el.className=ok?'notice':'warn'}}
 function queueCloudPush(){try{localStorage.setItem(CLOUD_PENDING_KEY,'1')}catch(e){} if(cloudReady&&!cloudSyncBusy) setTimeout(cloudSyncNow,300)}
 async function loadCloudProfile(){cloudProfile=null;if(!cloudUser||!cloudFs)return null;try{const snap=await cloudFs.collection('users').doc(cloudUser.uid).get();cloudProfile=snap.exists?snap.data():null;return cloudProfile}catch(e){return null}}
-function startRealtimeListeners(){unsubscribers.forEach(u=>{try{u()}catch(e){}});unsubscribers=[];if(!cloudFs||!cloudUser)return;const base=cloudFs.collection('farms').doc(getFarmId()).collection('tables');SYNC_TABLES.forEach(table=>{try{const u=base.doc(table).collection('records').onSnapshot(snap=>{if(snap.empty&&(!db[table]||!db[table].length))return;let changed=false;const map=new Map((db[table]||[]).map(x=>[String(x.id),x]));snap.docChanges().forEach(change=>{const data=change.doc.data();if(change.type==='removed'){if(map.has(String(data.id))){map.delete(String(data.id));changed=true}}else{const cur=map.get(String(data.id));if(!cur||Number(data._updatedAt||0)>=Number(cur._updatedAt||cur.updatedAt||0)){map.set(String(data.id),data);changed=true}}});if(changed){db[table]=Array.from(map.values());try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){} if(typeof render==='function')render()}},err=>{console.warn(table,err)});unsubscribers.push(u)}catch(e){}})}
-function initCloud(){const cfg=getCloudConfig();if(!cfg||!window.firebase){setCloudStatus('Firebase SDK unavailable. Local/offline mode is active.');return false}try{if(!firebase.apps.length) cloudApp=firebase.initializeApp(cfg); else cloudApp=firebase.app();cloudAuth=firebase.auth();cloudFs=firebase.firestore();cloudAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});cloudAuth.onAuthStateChanged(async u=>{cloudUser=u||null;cloudReady=!!u;window.cloudReady=!!u;if(u){await loadCloudProfile();setCloudStatus('Cloud connected: '+u.email,true);startRealtimeListeners();await cloudPullMerge();if(localStorage.getItem(CLOUD_PENDING_KEY))await cloudSyncNow()}else{unsubscribers.forEach(un=>{try{un()}catch(e){}});unsubscribers=[];setCloudStatus('Firebase configured. Sign in with a Firebase account to sync.')}});return true}catch(e){cloudReady=false;window.cloudReady=false;setCloudStatus('Cloud setup error: '+e.message);return false}}
+function startRealtimeListeners(){unsubscribers.forEach(u=>{try{u()}catch(e){}});unsubscribers=[];if(!cloudFs||!cloudUser)return;const base=cloudFs.collection('farms').doc(getFarmId()).collection('tables');SYNC_TABLES.forEach(table=>{try{const u=base.doc(table).collection('records').onSnapshot(snap=>{if(snap.empty&&(!db[table]||!db[table].length))return;let changed=false;const map=new Map((db[table]||[]).map(x=>[String(x.id),x]));snap.docChanges().forEach(change=>{const data=change.doc.data();if(change.type==='removed'){if(map.has(String(data.id))){map.delete(String(data.id));changed=true}}else{const cur=map.get(String(data.id));if(!cur||Number(data._updatedAt||0)>=Number(cur._updatedAt||cur.updatedAt||0)){map.set(String(data.id),data);changed=true}}});if(changed){db[table]=Array.from(map.values());const str=JSON.stringify(db);saveToVault(str);try{localStorage.setItem(KEY,str)}catch(e){} if(typeof render==='function')render()}},err=>{console.warn(table,err)});unsubscribers.push(u)}catch(e){}})}
+function initCloud(){const cfg=getCloudConfig();if(!cfg||!window.firebase){setCloudStatus('Firebase SDK unavailable. Local/offline mode is active.');return false}try{if(!firebase.apps.length) cloudApp=firebase.initializeApp(cfg); else cloudApp=firebase.app();cloudAuth=firebase.auth();cloudFs=firebase.firestore();cloudFs.enablePersistence({synchronizeTabs:true}).catch(()=>{});cloudAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});cloudAuth.onAuthStateChanged(async u=>{cloudUser=u||null;cloudReady=!!u;window.cloudReady=!!u;if(u){await loadCloudProfile();setCloudStatus('Cloud connected: '+u.email,true);startRealtimeListeners();await cloudPullMerge();if(localStorage.getItem(CLOUD_PENDING_KEY))await cloudSyncNow()}else{unsubscribers.forEach(un=>{try{un()}catch(e){}});unsubscribers=[];setCloudStatus('Firebase configured. Sign in with a Firebase account to sync.')}});return true}catch(e){cloudReady=false;window.cloudReady=false;setCloudStatus('Cloud setup error: '+e.message);return false}}
 async function cloudSignIn(){const cfg=getCloudConfig();if(!cfg)return toast('First save Firebase Cloud Config');if(!cloudAuth)initCloud();const email=v('cloudEmail'),password=v('cloudPassword');if(!email||!password)return toast('Cloud email and password required');try{await cloudAuth.signInWithEmailAndPassword(email,password);toast('Cloud sign-in successful');}catch(e){toast('Cloud sign-in failed: '+e.message)}}
 async function cloudSignOut(){try{unsubscribers.forEach(u=>{try{u()}catch(e){}});unsubscribers=[];if(cloudAuth)await cloudAuth.signOut();cloudReady=false;window.cloudReady=false;cloudUser=null;toast('Cloud signed out')}catch(e){toast('Cloud sign-out failed')}}
-async function cloudPullMerge(){if(!cloudUser||!cloudFs)return false;try{const base=cloudFs.collection('farms').doc(getFarmId()).collection('tables');for(const table of SYNC_TABLES){const snap=await base.doc(table).collection('records').get();const remote=snap.docs.map(d=>d.data());const map=new Map((db[table]||[]).map(x=>[String(x.id),x]));remote.forEach(x=>{if(x.id&&!map.has(String(x.id)))map.set(String(x.id),x);else if(x.id&&map.has(String(x.id))&&Number(x._updatedAt||x.updatedAt||0)>Number(map.get(String(x.id))._updatedAt||map.get(String(x.id)).updatedAt||0))map.set(String(x.id),x)});db[table]=Array.from(map.values())}localStorage.setItem(KEY,JSON.stringify(db));if(typeof render==='function')render();return true}catch(e){setCloudStatus('Cloud pull failed: '+e.message);return false}}
+async function cloudPullMerge(){if(!cloudUser||!cloudFs)return false;try{const base=cloudFs.collection('farms').doc(getFarmId()).collection('tables');for(const table of SYNC_TABLES){const snap=await base.doc(table).collection('records').get();const remote=snap.docs.map(d=>d.data());const map=new Map((db[table]||[]).map(x=>[String(x.id),x]));remote.forEach(x=>{if(x.id&&!map.has(String(x.id)))map.set(String(x.id),x);else if(x.id&&map.has(String(x.id))&&Number(x._updatedAt||x.updatedAt||0)>Number(map.get(String(x.id))._updatedAt||map.get(String(x.id)).updatedAt||0))map.set(String(x.id),x)});db[table]=Array.from(map.values())}const str=JSON.stringify(db);saveToVault(str);try{localStorage.setItem(KEY,str)}catch(e){}if(typeof render==='function')render();return true}catch(e){setCloudStatus('Cloud pull failed: '+e.message);return false}}
 async function cloudSyncNow(){if(cloudSyncBusy)return false;if(!cloudUser||!cloudFs){return false}cloudSyncBusy=true;try{const base=cloudFs.collection('farms').doc(getFarmId()).collection('tables');for(const table of SYNC_TABLES){const rows=db[table]||[];for(let i=0;i<rows.length;i+=400){const batch=cloudFs.batch();rows.slice(i,i+400).forEach(r=>{const ref=base.doc(table).collection('records').doc(String(r.id));batch.set(ref,{...r,_table:table,_farmId:getFarmId(),_updatedAt:Number(r.updatedAt||Date.now()),_ownerUid:cloudUser.uid},{merge:true})});await batch.commit()}}localStorage.removeItem(CLOUD_PENDING_KEY);setCloudStatus('Cloud synced successfully • '+new Date().toLocaleTimeString(),true);return true}catch(e){setCloudStatus('Sync pending: '+e.message);return false}finally{cloudSyncBusy=false}}
 window.addEventListener('online',()=>{if(cloudReady)cloudSyncNow()});
 function saveCloudConfig(){try{const raw=v('cloudConfig').trim();const cfg=raw?JSON.parse(raw):BUILT_IN_FIREBASE_CONFIG;if(!cfg.apiKey||!cfg.projectId)return toast('Firebase config must include apiKey and projectId');localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(cfg));localStorage.setItem(CLOUD_FARM_KEY,v('cloudFarmId')||'himalyan-hydrogreens');initCloud();toast('Cloud configuration saved')}catch(e){toast('Invalid Firebase config JSON')}}
