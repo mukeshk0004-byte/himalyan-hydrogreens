@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Cordova & Build APK
+      - name: Install Cordova & Setup 3D App Icon
         run: |
           npm install -g cordova
           mkdir -p app-build
@@ -44,6 +44,14 @@ jobs:
           rm -rf www/*
           cp -r ../../* www/ || true
           rm -rf www/.git www/.github www/app-build
+          
+          # Setup App Logo
+          if [ -f "www/logo.png" ]; then
+            sed -i 's|</widget>|    <icon src="www/logo.png" />\n</widget>|' config.xml
+          elif [ -f "www/logo.jpg" ]; then
+            sed -i 's|</widget>|    <icon src="www/logo.jpg" />\n</widget>|' config.xml
+          fi
+          
           cordova platform add android@13.0.0
           cordova build android --debug
 
