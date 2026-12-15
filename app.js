@@ -2432,5 +2432,66 @@
     document.addEventListener('DOMContentLoaded', bootApp);
   } else {
     bootApp();
-  }
+  }   window.ownerBackupAndPurgeAll = async function() {
+    if (window.role !== 'owner') return window.toast('Owner only access');
+
+    window.exportBackup();
+
+    const enteredPin = prompt(`(${appMode.toUpperCase()} MODE) Saari entries permanently delete karne ke liye Owner PIN darj karein:`);
+    if (enteredPin === null) return;
+    if (String(enteredPin).trim() !== String(window.db.ownerPin || '2580')) {
+      return alert('Galat PIN! Data delete nahi kiya gaya.');
+    }
+
+    const conf = confirm(`DHYAN DEIN: Kya aap ${appMode.toUpperCase()} database ki SAARI entries permanently delete karna chahte hain?\n\n(Sites, Crops, Formulas aur Owner PIN safe rahenge.)`);
+    if (!conf) return;
+
+    window.toast('⏳ Deleting all records from Device & Cloud...');
+
+    unsubscribers.forEach(u => { try { u(); } catch (e) {} });
+    unsubscribers = [];
+
+    const currentPin = window.db.ownerPin || '2580';
+    const currentSites = window.db.sites || [...DEFAULT_SITES];
+    const currentCrops = window.db.customCrops || [...DEFAULT_CROPS];
+    const currentVars = window.db.customVars || JSON.parse(JSON.stringify(DEFAULT_VARS));
+    const currentConfigs = window.db.cropConfigs || Object.assign({}, DEFAULT_CROP_FORMULAS);
+
+    window.db = makeEmptyDB();
+    window.db.ownerPin = currentPin;
+    window.db.sites = currentSites;
+    window.db.customCrops = currentCrops;
+    window.db.customVars = currentVars;
+    window.db.cropConfigs = currentConfigs;
+
+    const k = activeStorageKey();
+    const freshStr = JSON.stringify(window.db);
+    localStorage.setItem(k, freshStr);
+    localStorage.removeItem(CLOUD_PENDING_KEY);
+    await saveToVault(freshStr, k);
+
+    if (appMode === 'live' && window.cloudReady && window.cloudFs && window.cloudUser) {
+      try {
+        const base = window.cloudFs.collection('farms').doc(getFarmId()).collection('tables');
+        for (const t of TABLES) {
+          const snap = await base.doc(t).collection('records').get();
+          if (!snap.empty) {
+            const docs = snap.docs;
+            for (let i = 0; i < docs.length; i += 400) {
+              const batch = window.cloudFs.batch();
+              docs.slice(i, i + 400).forEach(doc => batch.delete(doc.ref));
+              await batch.commit();
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Cloud purge warning:', e.message);
+      }
+      startRealtimeListeners();
+    }
+
+    window.render();
+    alert('✓ Saari purani entries (Local + Cloud) permanently delete ho gayi hain! Database bilkul fresh ho chuka hai.');
+  };
+
 })();
