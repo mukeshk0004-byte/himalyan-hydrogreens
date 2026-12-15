@@ -1,12 +1,66 @@
 'use strict';
 
 (function() {
+  /* 0. BRANDED 4.5-SECOND SPLASH SCREEN ON APP OPEN */
+  (function showBrandSplash() {
+    if (document.getElementById('hhgSplashScreen')) return;
+    const splash = document.createElement('div');
+    splash.id = 'hhgSplashScreen';
+    splash.style.cssText = [
+      'position:fixed',
+      'inset:0',
+      'z-index:9999999',
+      'background:linear-gradient(160deg,#0f3d29 0%,#176b45 55%,#1f8557 100%)',
+      'display:flex',
+      'flex-direction:column',
+      'align-items:center',
+      'justify-content:center',
+      'padding:24px',
+      'text-align:center',
+      'transition:opacity 0.6s ease',
+      'opacity:1'
+    ].join(';');
+
+    splash.innerHTML = `
+      <div style="background:#ffffff;padding:18px;border-radius:28px;box-shadow:0 18px 45px rgba(0,0,0,0.35);margin-bottom:20px;animation:hhgPulse 1.8s ease-in-out infinite">
+        <img src="logo.png" alt="Himalyan Hydrogreens" style="width:130px;height:130px;object-fit:contain;display:block">
+      </div>
+      <div style="color:#ffffff;font-size:26px;font-weight:800;letter-spacing:0.5px;margin-bottom:6px">
+        Himalyan Hydrogreens
+      </div>
+      <div style="color:#a7f3d0;font-size:13px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase">
+        Smart Farm Management
+      </div>
+      <style>
+        @keyframes hhgPulse {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.04); }
+        }
+      </style>
+    `;
+
+    const attachSplash = () => {
+      if (document.body && !document.getElementById('hhgSplashScreen')) {
+        document.body.appendChild(splash);
+        setTimeout(() => {
+          splash.style.opacity = '0';
+          setTimeout(() => {
+            if (splash.parentNode) splash.parentNode.removeChild(splash);
+          }, 600);
+        }, 4500);
+      }
+    };
+
+    if (document.body) attachSplash();
+    else document.addEventListener('DOMContentLoaded', attachSplash);
+  })();
+
   const KEY = 'HHG_V19_DB';
   const ROLEKEY = 'HHG_V19_ROLE';
   const IDB_NAME = 'HHG_PERMANENT_VAULT';
   const IDB_STORE = 'farm_state';
 
-  const CROPS = [
+  const DEFAULT_CROPS = [
     'Garlic (Lahsun)', 'Garden Peas (Matar)', 'Wild Rocket', 'Coltivata (Arugula)',
     'Cherry Tomato', 'Tomato', 'Colour Capsicum (Red)', 'Colour Capsicum (Yellow)',
     'Green Capsicum', 'Coriander (Dhaniya)', 'Lettuce', 'Spinach (Palak)',
@@ -14,7 +68,7 @@
     'Carrot (Gajar)', 'Cucumber', 'Other'
   ];
 
-  const VARS = {
+  const DEFAULT_VARS = {
     'Garlic (Lahsun)': ['Desi Hill Garlic', 'G-282', 'Yamuna Safed', 'Local Variety'],
     'Garden Peas (Matar)': ['GS-10', 'Early Pea', 'Azad Pea', 'Local Hill'],
     'Wild Rocket': ['Standard Wild Rocket', 'Organic Selection'],
@@ -58,13 +112,44 @@
 
   function makeEmptyDB() {
     const base = {
-      version: 27,
+      version: 30,
       ownerPin: '2580',
       sites: [...DEFAULT_SITES],
+      customCrops: [...DEFAULT_CROPS],
+      customVars: JSON.parse(JSON.stringify(DEFAULT_VARS)),
       cropConfigs: Object.assign({}, DEFAULT_CROP_FORMULAS)
     };
     TABLES.forEach(t => base[t] = []);
     return base;
+  }
+
+  function ensureCropCatalog(targetDb) {
+    if (!Array.isArray(targetDb.customCrops) || !targetDb.customCrops.length) {
+      targetDb.customCrops = [...DEFAULT_CROPS];
+    } else {
+      DEFAULT_CROPS.forEach(c => {
+        if (!targetDb.customCrops.includes(c)) targetDb.customCrops.push(c);
+      });
+    }
+    if (!targetDb.customVars || typeof targetDb.customVars !== 'object') {
+      targetDb.customVars = JSON.parse(JSON.stringify(DEFAULT_VARS));
+    } else {
+      Object.entries(DEFAULT_VARS).forEach(([c, vList]) => {
+        if (!Array.isArray(targetDb.customVars[c]) || !targetDb.customVars[c].length) {
+          targetDb.customVars[c] = [...vList];
+        }
+      });
+    }
+  }
+
+  function getCropsList() {
+    ensureCropCatalog(window.db);
+    return window.db.customCrops;
+  }
+
+  function getVarsMap() {
+    ensureCropCatalog(window.db);
+    return window.db.customVars;
   }
 
   function openVault() {
@@ -107,6 +192,7 @@
   }
   if (!Array.isArray(window.db.sites) || !window.db.sites.length) window.db.sites = [...DEFAULT_SITES];
   if (!window.db.cropConfigs) window.db.cropConfigs = Object.assign({}, DEFAULT_CROP_FORMULAS);
+  ensureCropCatalog(window.db);
   TABLES.forEach(t => { if (!Array.isArray(window.db[t])) window.db[t] = []; });
 
   window.role = window.role || localStorage.getItem(ROLEKEY) || sessionStorage.getItem(ROLEKEY) || '';
@@ -164,15 +250,13 @@
     return persist();
   }
 
-  /* 1. LAYOUT & NAVIGATION UPDATES */
+  /* 1. LAYOUT, BOTTOM BAR & OWNER-ONLY SETTINGS SETUP */
   function upgradeLayout() {
-    // Remove Log Raining from Dashboard top bar, keep Crop Calendar
     const dashHeaderActions = document.querySelector('#dashboard .card .actions');
     if (dashHeaderActions) {
       dashHeaderActions.innerHTML = `<button type="button" class="primary" style="padding:8px 13px;font-size:12.5px" onclick="go('calendar')">📅 Crop Calendar</button>`;
     }
 
-    // Update Bottom 5-button nav: Nursery, My Crops, Hydro, Labour, Stock
     const bNav = document.getElementById('bottom');
     if (bNav) {
       bNav.innerHTML = `
@@ -184,30 +268,112 @@
       `;
     }
 
-    // Add "Manage Farm Sites" card inside Settings panel
+    document.querySelectorAll('#drawer button').forEach(btn => {
+      if ((btn.getAttribute('onclick') || '').includes("'formulaMgr'")) {
+        btn.remove();
+      }
+    });
+
     const settingsPanel = document.getElementById('settings');
-    if (settingsPanel && !document.getElementById('siteMgrCard')) {
-      const siteCard = document.createElement('div');
-      siteCard.id = 'siteMgrCard';
-      siteCard.className = 'card';
-      siteCard.innerHTML = `
-        <h3>📍 Manage Farm Sites</h3>
-        <p class="muted">Yahan jo bhi sites add karenge, woh poore app mein har jagah dropdown menu mein dikhengi.</p>
-        <div class="row" style="margin-bottom:8px">
-          <input id="newSiteInput" placeholder="New Site Name (e.g. Site 6 / Polyhouse 1)">
-          <button type="button" class="primary" onclick="addNewSite()">+ Add Site</button>
-        </div>
-        <div id="siteTagsList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
-      `;
-      const children = settingsPanel.querySelectorAll('.card');
-      if (children.length >= 1) {
-        settingsPanel.insertBefore(siteCard, children[1]);
-      } else {
-        settingsPanel.appendChild(siteCard);
+    if (settingsPanel) {
+      const anchorCard = settingsPanel.querySelectorAll('.card')[1] || null;
+
+      // Owner-Only Card 1: Manage Farm Sites
+      if (!document.getElementById('siteMgrCard')) {
+        const siteCard = document.createElement('div');
+        siteCard.id = 'siteMgrCard';
+        siteCard.className = 'card owner-only';
+        siteCard.innerHTML = `
+          <h3>📍 Owner: Manage Farm Sites</h3>
+          <p class="muted">Yahan jo bhi sites add karenge, woh poore app mein har jagah dropdown menu mein dikhengi.</p>
+          <div class="row" style="margin-bottom:8px">
+            <input id="newSiteInput" placeholder="New Site Name (e.g. Site 6 / Polyhouse 1)">
+            <button type="button" class="primary" onclick="addNewSite()">+ Add Site</button>
+          </div>
+          <div id="siteTagsList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        `;
+        if (anchorCard) settingsPanel.insertBefore(siteCard, anchorCard);
+        else settingsPanel.appendChild(siteCard);
+      }
+
+      // Owner-Only Card 2: Manage Crops & Varieties
+      if (!document.getElementById('cropMgrCard')) {
+        const cropCard = document.createElement('div');
+        cropCard.id = 'cropMgrCard';
+        cropCard.className = 'card owner-only';
+        cropCard.innerHTML = `
+          <h3>🌱 Owner: Manage Crops & Varieties</h3>
+          <p class="muted">Purane crops pehle se safe hain. Yahan naya crop ya kisi crop ki nayi variety add karein — poore app ke dropdown mein turant aa jayegi.</p>
+          <div class="form" style="margin-top:8px">
+            <input id="newCropNameInput" placeholder="Crop Name (e.g. Strawberry / Zucchini / Celery)">
+            <input id="newCropVarsInput" placeholder="Varieties comma se alag karein (e.g. Winter Dawn, Camarosa)">
+            <button type="button" class="primary" onclick="addNewCropOrVariety()">+ Add Crop / Variety</button>
+          </div>
+          <div style="margin-top:10px;font-weight:700;font-size:12.5px;color:#134e35">Active Crops List:</div>
+          <div id="cropTagsList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+        `;
+        if (anchorCard) settingsPanel.insertBefore(cropCard, anchorCard);
+        else settingsPanel.appendChild(cropCard);
+      }
+
+      // Owner-Only Card 3: Custom Crop Formulas & Timing
+      if (!document.getElementById('settingsFormulaCard')) {
+        const oldSection = document.getElementById('formulaMgr');
+        if (oldSection) oldSection.remove();
+
+        const fCard = document.createElement('div');
+        fCard.id = 'settingsFormulaCard';
+        fCard.className = 'card owner-only';
+        fCard.innerHTML = `
+          <h3>🧮 Owner: Custom Crop Formulas & Timing</h3>
+          <p class="muted">Har crop ka Yield multiplier aur Harvest cycle/timing yahan se customize karein.</p>
+          <div class="form" style="margin-top:8px">
+            <label class="muted">Select Crop:</label>
+            <select id="cfgCropSelect" onchange="loadCropConfigToForm()"></select>
+            <div class="row">
+              <div>
+                <label class="muted">Days to 1st Harvest:</label>
+                <input id="cfgDays" type="number" placeholder="Days">
+              </div>
+              <div>
+                <label class="muted">Harvest Window (Days):</label>
+                <input id="cfgWindow" type="number" placeholder="e.g. 70">
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label class="muted">Yield Multiplier:</label>
+                <input id="cfgYield" type="number" step="0.01" placeholder="Yield">
+              </div>
+              <div>
+                <label class="muted">Multiplier Basis:</label>
+                <select id="cfgBasis">
+                  <option value="per_plant">Per Plant Total (kg)</option>
+                  <option value="per_kg">Per kg Seed Ratio (x times)</option>
+                  <option value="per_gm">Per gm Seed Ratio (kg yield)</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" class="primary" onclick="saveCropConfig()">💾 Update Crop Formula</button>
+          </div>
+          <div style="margin-top:12px;font-weight:700;font-size:13px;color:#134e35">Active Formula Rules:</div>
+          <div id="formulaRulesList" class="list" style="margin-top:6px"></div>
+        `;
+        if (anchorCard) settingsPanel.insertBefore(fCard, anchorCard);
+        else settingsPanel.appendChild(fCard);
       }
     }
 
-    // Convert all site text inputs across the app into dynamic <select> dropdowns
+    // Add datalist to Gallery Crop input so custom crops also suggest there
+    const gCropEl = document.getElementById('gCrop');
+    if (gCropEl && !document.getElementById('allCropsDatalist')) {
+      const dl = document.createElement('datalist');
+      dl.id = 'allCropsDatalist';
+      gCropEl.setAttribute('list', 'allCropsDatalist');
+      gCropEl.parentNode.appendChild(dl);
+    }
+
+    // Convert all site inputs across the app into dynamic <select> dropdowns
     const siteFieldIds = ['nSite', 'naSite', 'fTSite', 'fHSite', 'faSite', 'hTSite', 'hHSite', 'haSite', 'lSite', 'wSite', 'dSite'];
     siteFieldIds.forEach(fid => {
       const el = document.getElementById(fid);
@@ -219,7 +385,7 @@
     });
   }
 
-  /* 2. GLOBAL SITE MANAGER FUNCTIONS */
+  /* 2. GLOBAL SITE & CROP MANAGERS (OWNER ONLY) */
   window.refreshSiteDropdowns = function() {
     const sites = window.db.sites || DEFAULT_SITES;
     const optsHtml = sites.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -254,6 +420,7 @@
   };
 
   window.addNewSite = function() {
+    if (window.role !== 'owner') return window.toast('Owner only access');
     const name = v('newSiteInput');
     if (!name) return window.toast('Site ka naam likhein');
     if (!window.db.sites) window.db.sites = [...DEFAULT_SITES];
@@ -268,6 +435,7 @@
   };
 
   window.removeSite = function(idx) {
+    if (window.role !== 'owner') return window.toast('Owner only access');
     if (!window.db.sites || window.db.sites.length <= 1) return;
     const removed = window.db.sites[idx];
     if (!confirm(`Kya aap "${removed}" ko site list se hatana chahte hain?`)) return;
@@ -275,6 +443,97 @@
     persist();
     window.refreshSiteDropdowns();
     window.toast(`Site "${removed}" removed`);
+  };
+
+  window.refreshCropDropdowns = function() {
+    const crops = getCropsList();
+    const varsMap = getVarsMap();
+    const cropOptsHtml = crops.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+
+    ['nCrop', 'fTCrop', 'fHCrop', 'hTCrop', 'hHCrop', 'hrCrop', 'dCropSelect', 'cfgCropSelect'].forEach(cid => {
+      const el = document.getElementById(cid);
+      if (el) {
+        const prev = el.value;
+        el.innerHTML = cropOptsHtml;
+        if (prev && crops.includes(prev)) {
+          el.value = prev;
+        } else if (cid === 'nCrop' && crops.includes('Lettuce')) {
+          el.value = 'Lettuce';
+        }
+        if (!['dCropSelect', 'cfgCropSelect'].includes(cid)) {
+          window.updateVarieties(cid.replace('Crop', 'Var'), el.value || crops[0]);
+        }
+      }
+    });
+
+    const dl = document.getElementById('allCropsDatalist');
+    if (dl) {
+      dl.innerHTML = crops.map(c => `<option value="${esc(c)}">`).join('');
+    }
+
+    const cTags = document.getElementById('cropTagsList');
+    if (cTags) {
+      cTags.innerHTML = crops.map((c, idx) => {
+        const isDefault = DEFAULT_CROPS.includes(c);
+        const vCount = (varsMap[c] || []).length;
+        return `
+          <span class="badge" style="padding:6px 10px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px">
+            🌱 ${esc(c)} <span class="muted">(${vCount})</span>
+            ${!isDefault ? `<b style="color:#b91c1c;cursor:pointer" onclick="removeCustomCrop(${idx})">✕</b>` : ''}
+          </span>
+        `;
+      }).join('');
+    }
+  };
+
+  window.addNewCropOrVariety = function() {
+    if (window.role !== 'owner') return window.toast('Owner only access');
+    const rawName = v('newCropNameInput');
+    const rawVars = v('newCropVarsInput');
+    if (!rawName) return window.toast('Crop ka naam likhein');
+
+    ensureCropCatalog(window.db);
+    const existing = window.db.customCrops.find(c => c.toLowerCase() === rawName.toLowerCase());
+    const cropName = existing || rawName;
+
+    if (!existing) {
+      // Insert just before 'Other' if present, else push at end
+      const otherIdx = window.db.customCrops.indexOf('Other');
+      if (otherIdx >= 0) window.db.customCrops.splice(otherIdx, 0, cropName);
+      else window.db.customCrops.push(cropName);
+    }
+
+    if (!Array.isArray(window.db.customVars[cropName])) {
+      window.db.customVars[cropName] = ['General'];
+    }
+
+    if (rawVars) {
+      const newVars = rawVars.split(',').map(x => x.trim()).filter(Boolean);
+      newVars.forEach(nv => {
+        if (!window.db.customVars[cropName].some(ev => ev.toLowerCase() === nv.toLowerCase())) {
+          window.db.customVars[cropName].push(nv);
+        }
+      });
+    }
+
+    persist();
+    document.getElementById('newCropNameInput').value = '';
+    document.getElementById('newCropVarsInput').value = '';
+    window.refreshCropDropdowns();
+    window.toast(`Crop "${cropName}" & varieties saved!`);
+  };
+
+  window.removeCustomCrop = function(idx) {
+    if (window.role !== 'owner') return window.toast('Owner only access');
+    const crops = getCropsList();
+    const target = crops[idx];
+    if (!target || DEFAULT_CROPS.includes(target)) return;
+    if (!confirm(`Kya aap custom crop "${target}" ko list se hatana chahte hain?`)) return;
+    window.db.customCrops.splice(idx, 1);
+    delete window.db.customVars[target];
+    persist();
+    window.refreshCropDropdowns();
+    window.toast(`Crop "${target}" removed`);
   };
 
   /* 3. NAVIGATION & LOGIN */
@@ -366,7 +625,11 @@
   window.updateVarieties = function(id, crop) {
     const s = document.getElementById(id);
     if (!s) return;
-    s.innerHTML = (VARS[crop] || ['General']).map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+    const prev = s.value;
+    const varsMap = getVarsMap();
+    const list = varsMap[crop] || ['General'];
+    s.innerHTML = list.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+    if (prev && list.includes(prev)) s.value = prev;
   };
 
   window.nurTab = function(t) {
@@ -420,23 +683,17 @@
   window.fieldMethodChange = function() {
     const m = v('fTMethod');
     const isDirect = m === 'direct';
-    const vBox = document.getElementById('fTVendor');
-    if (vBox) vBox.classList.toggle('hidden', m !== 'purchased');
-    const uRow = document.getElementById('fTUnitRow');
-    if (uRow) uRow.classList.toggle('hidden', !isDirect);
-    const sDiv = document.getElementById('fTStandardQtyDiv');
-    if (sDiv) sDiv.classList.toggle('hidden', isDirect);
+    document.getElementById('fTVendor')?.classList.toggle('hidden', m !== 'purchased');
+    document.getElementById('fTUnitRow')?.classList.toggle('hidden', !isDirect);
+    document.getElementById('fTStandardQtyDiv')?.classList.toggle('hidden', isDirect);
   };
 
   window.hydroMethodChange = function() {
     const m = v('hTMethod');
     const isDirect = m === 'direct';
-    const vBox = document.getElementById('hTVendor');
-    if (vBox) vBox.classList.toggle('hidden', m !== 'purchased');
-    const uRow = document.getElementById('hTUnitRow');
-    if (uRow) uRow.classList.toggle('hidden', !isDirect);
-    const sDiv = document.getElementById('hTStandardQtyDiv');
-    if (sDiv) sDiv.classList.toggle('hidden', isDirect);
+    document.getElementById('hTVendor')?.classList.toggle('hidden', m !== 'purchased');
+    document.getElementById('hTUnitRow')?.classList.toggle('hidden', !isDirect);
+    document.getElementById('hTStandardQtyDiv')?.classList.toggle('hidden', isDirect);
   };
 
   window.autoDetectUnit = function(prefix) {
@@ -549,7 +806,7 @@
     window.render();
   };
 
-  /* 6. YIELD CALCULATOR & CUSTOM FORMULAS */
+  /* 6. YIELD CALCULATOR & CUSTOM FORMULAS (OWNER ONLY) */
   function calculateCropHarvest(crop, qty, unitMode) {
     const cfgs = window.db.cropConfigs || DEFAULT_CROP_FORMULAS;
     const c = cfgs[crop] || { days: 50, window: 20, yieldVal: 1.0, basis: 'per_plant' };
@@ -580,7 +837,7 @@
   }
 
   window.loadCropConfigToForm = function() {
-    const crop = v('cfgCropSelect') || CROPS[0];
+    const crop = v('cfgCropSelect') || getCropsList()[0];
     const cfgs = window.db.cropConfigs || DEFAULT_CROP_FORMULAS;
     const c = cfgs[crop] || { days: 50, window: 20, yieldVal: 1.0, basis: 'per_plant' };
     if (document.getElementById('cfgDays')) document.getElementById('cfgDays').value = c.days;
@@ -1098,7 +1355,123 @@
     document.getElementById('directSownModal')?.classList.add('hidden');
   };
 
-  /* 9. MASTER RENDER FUNCTION (DASHBOARD + ALL TABLES) */
+  /* 9. BACKUP, RESTORE, CSV & OWNER PERMANENT PURGE */
+  window.exportBackup = function() {
+    try {
+      const jsonStr = JSON.stringify(window.db, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'himalyan-hydrogreens-backup-' + today() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+      window.toast('Backup JSON downloaded!');
+    } catch (e) {
+      alert('Backup download failed: ' + e.message);
+    }
+  };
+
+  window.importBackup = function(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function() {
+      try {
+        const parsed = JSON.parse(reader.result);
+        window.db = Object.assign(makeEmptyDB(), parsed);
+        if (!Array.isArray(window.db.sites) || !window.db.sites.length) {
+          window.db.sites = [...DEFAULT_SITES];
+        }
+        ensureCropCatalog(window.db);
+        persist();
+        window.toast('Backup restored successfully!');
+        window.render();
+      } catch (e) {
+        alert('Invalid backup JSON file!');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  window.downloadAll = function() {
+    let rows = [];
+    Object.entries(window.db).forEach(([k, arr]) => {
+      if (Array.isArray(arr)) arr.forEach(x => rows.push({ table: k, ...x }));
+    });
+    if (!rows.length) return window.toast('No data available to export');
+    const cols = [...new Set(rows.flatMap(x => Object.keys(x)))];
+    const csv = [cols.join(','), ...rows.map(x => cols.map(c => JSON.stringify(x[c] ?? '')).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'himalyan-hydrogreens-all-' + today() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  };
+
+  window.downloadCSV = function(tableKey) {
+    const rows = window.db[tableKey] || [];
+    if (!rows.length) return window.toast('No records in ' + tableKey);
+    const cols = [...new Set(rows.flatMap(x => Object.keys(x)))];
+    const csv = [cols.join(','), ...rows.map(x => cols.map(c => JSON.stringify(x[c] ?? '')).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'himalyan-hydrogreens-' + tableKey + '-' + today() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  };
+
+  window.ownerBackupAndPurgeAll = async function() {
+    if (window.role !== 'owner') return window.toast('Owner only access');
+    window.exportBackup();
+
+    const enteredPin = prompt('Purana trial data delete karne ke liye Owner PIN darj karein:');
+    if (enteredPin === null) return;
+    if (String(enteredPin).trim() !== String(window.db.ownerPin || '2580')) {
+      return alert('Galat PIN! Data delete nahi kiya gaya.');
+    }
+
+    const conf = confirm('DHYAN DEIN: Kya aap saari purani trial entries permanently delete karna chahte hain?\n\nBackup JSON file aapke device par download ho chuki hai.');
+    if (!conf) return;
+
+    const currentPin = window.db.ownerPin || '2580';
+    const currentSites = window.db.sites || [...DEFAULT_SITES];
+    const currentCrops = window.db.customCrops || [...DEFAULT_CROPS];
+    const currentVars = window.db.customVars || JSON.parse(JSON.stringify(DEFAULT_VARS));
+    const currentConfigs = window.db.cropConfigs || Object.assign({}, DEFAULT_CROP_FORMULAS);
+
+    window.db = makeEmptyDB();
+    window.db.ownerPin = currentPin;
+    window.db.sites = currentSites;
+    window.db.customCrops = currentCrops;
+    window.db.customVars = currentVars;
+    window.db.cropConfigs = currentConfigs;
+    persist();
+
+    if (window.cloudReady && window.cloudFs && window.cloudUser) {
+      try {
+        const farmId = localStorage.getItem('HHG_FIREBASE_FARM_V20') || 'himalyan-hydrogreens';
+        const base = window.cloudFs.collection('farms').doc(farmId).collection('tables');
+        for (const t of TABLES) {
+          const snap = await base.doc(t).collection('records').get();
+          const batch = window.cloudFs.batch();
+          snap.docs.forEach(doc => batch.delete(doc.ref));
+          await batch.commit();
+        }
+      } catch (e) {}
+    }
+
+    alert('✓ Saari purani trial entries delete ho gayi hain! Naye season ke liye database fresh ho chuka hai.');
+    window.render();
+  };
+
+  /* 10. MASTER RENDER FUNCTION */
   function populateBatchSelectors() {
     const fBatches = (window.db.fieldTransplants || []).slice().reverse();
     const hBatches = (window.db.hydroTransplants || []).slice().reverse();
@@ -1158,11 +1531,15 @@
     });
 
     window.refreshSiteDropdowns();
+    window.refreshCropDropdowns();
     populateBatchSelectors();
     if (currentPanel === 'calendar') window.renderCropCalendar();
 
+    const crops = getCropsList();
+    const varsMap = getVarsMap();
+
     // Dashboard KPIs
-    const stock = CROPS.reduce((a, c) => (VARS[c] || []).reduce((s, vv) => s + nurseryStock(vv, false), a), 0);
+    const stock = crops.reduce((a, c) => (varsMap[c] || []).reduce((s, vv) => s + nurseryStock(vv, false), a), 0);
     const availTransplants = [...(window.db.fieldTransplants || []), ...(window.db.hydroTransplants || [])].filter(x => x.method !== 'direct');
     const avail = availTransplants.reduce((a, x) => a + (Number(x.plants) || 0), 0) -
                   [...(window.db.fieldHarvests || []), ...(window.db.hydroHarvests || [])].reduce((a, x) => a + (Number(x.plants) || 0), 0);
@@ -1288,7 +1665,7 @@
         : '<span class="muted">No photos uploaded in the last 7 days</span>';
     }
 
-    // Custom Formula Rules List (Owner)
+    // Custom Formula Rules List (Owner inside Settings)
     const fRulesEl = document.getElementById('formulaRulesList');
     if (fRulesEl) {
       const cfgs = window.db.cropConfigs || DEFAULT_CROP_FORMULAS;
@@ -1324,7 +1701,7 @@
     const nStockEl = document.getElementById('nurStockTable');
     if (nStockEl) {
       let rows = '';
-      CROPS.flatMap(c => VARS[c] || []).forEach(vr => {
+      crops.flatMap(c => varsMap[c] || []).forEach(vr => {
         const av = nurseryStock(vr, false);
         if (av > 0) rows += `<tr><td><b>${esc(vr)}</b></td><td>${av}</td><td><span class="badge">Available</span></td></tr>`;
       });
@@ -1385,7 +1762,7 @@
     if (gallListEl) gallListEl.innerHTML = (window.db.gallery || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.crop)}</b> • ${x.date}<br><img src="${x.image}" style="max-width:100%;border-radius:10px;margin-top:5px"><br>${esc(x.note || '')}</div>`).join('') || '<span class="muted">No photos</span>';
   };
 
-  /* 10. INITIALIZATION */
+  /* 11. INITIALIZATION */
   async function bootApp() {
     upgradeLayout();
     const vaultData = await loadFromVault();
@@ -1393,18 +1770,10 @@
       try {
         window.db = Object.assign(makeEmptyDB(), JSON.parse(vaultData));
         if (!Array.isArray(window.db.sites) || !window.db.sites.length) window.db.sites = [...DEFAULT_SITES];
+        ensureCropCatalog(window.db);
       } catch (e) {}
     }
 
-    ['nCrop', 'fTCrop', 'fHCrop', 'hTCrop', 'hHCrop', 'hrCrop', 'dCropSelect', 'cfgCropSelect'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.innerHTML = CROPS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-        if (!['dCropSelect', 'cfgCropSelect'].includes(id)) {
-          window.updateVarieties(id.replace('Crop', 'Var'), CROPS[0]);
-        }
-      }
-    });
     ['hTTunnel', 'hHTunnel'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.innerHTML = TUNNELS.map(t => `<option>${t}</option>`).join('');
@@ -1419,6 +1788,7 @@
     });
 
     window.refreshSiteDropdowns();
+    window.refreshCropDropdowns();
     window.loadCropConfigToForm();
 
     if (window.role) {
