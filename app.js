@@ -55,7 +55,7 @@
     else document.addEventListener('DOMContentLoaded', attachSplash);
   })();
 
-  /* STORAGE KEYS FOR SEPARATE LIVE vs TRIAL SANDBOX */
+  /* STORAGE KEYS FOR SEPARATE LIVE vs SANDBOX */
   const LIVE_KEY = 'HHG_V19_DB';
   const TRIAL_KEY = 'HHG_TRIAL_SANDBOX_DB';
   const MODE_KEY = 'HHG_APP_MODE';
@@ -120,7 +120,7 @@
 
   function makeEmptyDB() {
     const base = {
-      version: 31,
+      version: 32,
       ownerPin: '2580',
       sites: [...DEFAULT_SITES],
       customCrops: [...DEFAULT_CROPS],
@@ -230,7 +230,6 @@
       const str = JSON.stringify(window.db);
       saveToVault(str, k);
       localStorage.setItem(k, str);
-      // Sync to Firebase ONLY when in Live Farm mode (never pollute cloud with Trial data!)
       if (appMode === 'live' && typeof window.cloudSyncNow === 'function' && window.cloudReady) {
         window.cloudSyncNow();
       }
@@ -262,11 +261,9 @@
     return persist();
   }
 
-  /* 1. TRIAL / SANDBOX SWITCHER */
-  window.switchAppMode = async function(targetMode) {
-    const newMode = targetMode || (appMode === 'live' ? 'trial' : 'live');
-    if (newMode === appMode) return;
-    appMode = newMode;
+  /* 1. SANDBOX / LIVE MODE HELPERS */
+  async function activateAppMode(targetMode) {
+    appMode = targetMode === 'trial' ? 'trial' : 'live';
     localStorage.setItem(MODE_KEY, appMode);
 
     loadActiveDBSync();
@@ -278,7 +275,6 @@
       } catch (e) {}
     }
 
-    // Inherit Sites, Crops, Formulas & Owner PIN from Live DB if Trial DB is brand new
     if (appMode === 'trial') {
       try {
         const liveRaw = localStorage.getItem(LIVE_KEY);
@@ -292,21 +288,15 @@
         }
       } catch (e) {}
     }
-
     updateModeUI();
-    window.render();
-    window.toast(appMode === 'trial'
-      ? '🧪 Trial / Sandbox Mode ON! Yahan ki entries Live data ko kharab nahi karengi.'
-      : '🌱 Switched back to LIVE Farm Data!');
-  };
+  }
 
   window.clearTrialSandboxData = function() {
-    if (!confirm('Kya aap saara 🧪 Trial / Sandbox data delete karna chahte hain?\n\nAapka asli Live Farm data bilkul safe rahega.')) return;
+    if (!confirm('Kya aap saara 🧪 Sandbox (Trial) data delete karna chahte hain?\n\nAapka asli Live Farm data bilkul safe rahega.')) return;
     localStorage.removeItem(TRIAL_KEY);
     saveToVault('', TRIAL_KEY);
     if (appMode === 'trial') {
       window.db = makeEmptyDB();
-      // Re-copy sites & crops from live
       try {
         const liveRaw = localStorage.getItem(LIVE_KEY);
         if (liveRaw) {
@@ -320,7 +310,7 @@
       persist();
       window.render();
     }
-    window.toast('✓ Saara Trial data saaf ho gaya hai!');
+    window.toast('✓ Saara Sandbox data saaf ho gaya hai!');
   };
 
   function updateModeUI() {
@@ -340,39 +330,44 @@
       if (mainEl && mainEl.parentNode) mainEl.parentNode.insertBefore(banner, mainEl);
     }
 
-    if (appMode === 'trial') {
+    if (appMode === 'trial' && currentPanel !== 'login') {
       banner.style.display = 'flex';
       banner.innerHTML = `
-        <span>🧪 TRIAL MODE ACTIVE (Alag Sandbox)</span>
+        <span>🧪 SANDBOX MODE ACTIVE (Trial Entries Isolated)</span>
         <div style="display:flex;gap:5px">
-          <button type="button" style="padding:4px 8px;font-size:11px;background:#fff;border-color:#d97706;color:#92400e" onclick="clearTrialSandboxData()">🗑️ Clear Trial</button>
-          <button type="button" style="padding:4px 8px;font-size:11px;background:#134e35;color:#fff;border:0" onclick="switchAppMode('live')">🌱 Live Farm</button>
+          <button type="button" style="padding:4px 8px;font-size:11px;background:#fff;border-color:#d97706;color:#92400e" onclick="clearTrialSandboxData()">🗑️ Clear Sandbox</button>
+          <button type="button" style="padding:4px 8px;font-size:11px;background:#134e35;color:#fff;border:0" onclick="go('login')">Switch Role</button>
         </div>
       `;
     } else {
       banner.style.display = 'none';
     }
-
-    const modeBadge = document.getElementById('settingsModeStatus');
-    if (modeBadge) {
-      modeBadge.innerHTML = appMode === 'trial'
-        ? '<span class="badge badge-direct">🧪 Currently in TRIAL Mode (Test Entries Isolated)</span>'
-        : '<span class="badge">🌱 Currently in LIVE Farm Mode (Real Farm Data)</span>';
-    }
   }
 
-  /* 2. LAYOUT, BOTTOM BAR & OWNER-ONLY SETTINGS SETUP */
+  /* 2. LAYOUT, LOGIN SANDBOX OPTION & OWNER-ONLY SETTINGS SETUP */
   function upgradeLayout() {
-    // Dashboard Top Bar: Crop Calendar + Quick Trial Mode Toggle
-    const dashHeaderActions = document.querySelector('#dashboard .card .actions');
-    if (dashHeaderActions) {
-      dashHeaderActions.innerHTML = `
-        <button type="button" class="primary" style="padding:8px 12px;font-size:12px" onclick="go('calendar')">📅 Crop Calendar</button>
-        <button type="button" style="padding:8px 11px;font-size:12px;background:#fffbeb;border-color:#f59e0b;color:#92400e" onclick="switchAppMode()">🧪 Trial / Live</button>
+    // 1. Add "Sandbox" option right on the Login page dropdown
+    const loginSel = document.getElementById('loginRole');
+    if (loginSel && !Array.from(loginSel.options).some(o => o.value === 'sandbox')) {
+      loginSel.innerHTML = `
+        <option value="supervisor">Supervisor</option>
+        <option value="owner">Owner</option>
+        <option value="sandbox">🧪 Sandbox (Trial Mode)</option>
       `;
     }
 
-    // Bottom 5-button nav: Nursery, My Crops, Hydro, Labour, Stock
+    // 2. Clean Dashboard Top Bar: remove "5 Sites & 15 Tunnels Live Operations." & keep only Crop Calendar button
+    const dashTopCard = document.querySelector('#dashboard .card');
+    if (dashTopCard) {
+      const subP = dashTopCard.querySelector('p');
+      if (subP) subP.remove();
+      const dashActions = dashTopCard.querySelector('.actions');
+      if (dashActions) {
+        dashActions.innerHTML = `<button type="button" class="primary" style="padding:8px 13px;font-size:12.5px" onclick="go('calendar')">📅 Crop Calendar</button>`;
+      }
+    }
+
+    // 3. Bottom 5-button nav: Nursery, My Crops, Hydro, Labour, Stock
     const bNav = document.getElementById('bottom');
     if (bNav) {
       bNav.innerHTML = `
@@ -384,20 +379,7 @@
       `;
     }
 
-    // Add Trial Mode switcher in Side Drawer too
-    const drawerEl = document.getElementById('drawer');
-    if (drawerEl && !document.getElementById('drawerTrialBtn')) {
-      const tBtn = document.createElement('button');
-      tBtn.id = 'drawerTrialBtn';
-      tBtn.type = 'button';
-      tBtn.style.cssText = 'background:#fffbeb;border-color:#f59e0b;color:#92400e';
-      tBtn.innerHTML = '🧪 Trial / Sandbox Mode';
-      tBtn.onclick = () => { window.drawer(false); window.switchAppMode(); };
-      const settingsBtn = Array.from(drawerEl.querySelectorAll('button')).find(b => (b.getAttribute('onclick') || '').includes("'settings'"));
-      if (settingsBtn) drawerEl.insertBefore(tBtn, settingsBtn);
-      else drawerEl.appendChild(tBtn);
-    }
-
+    // Remove separate Custom Formulas button from Drawer (kept inside Settings)
     document.querySelectorAll('#drawer button').forEach(btn => {
       if ((btn.getAttribute('onclick') || '').includes("'formulaMgr'")) {
         btn.remove();
@@ -407,26 +389,6 @@
     const settingsPanel = document.getElementById('settings');
     if (settingsPanel) {
       const anchorCard = settingsPanel.querySelectorAll('.card')[1] || null;
-
-      // Dedicated Trial / Sandbox Control Card in Settings
-      if (!document.getElementById('trialSandboxCard')) {
-        const trialCard = document.createElement('div');
-        trialCard.id = 'trialSandboxCard';
-        trialCard.className = 'card';
-        trialCard.style.borderLeft = '5px solid #f59e0b';
-        trialCard.innerHTML = `
-          <h3>🧪 Trial / Testing Sandbox Mode</h3>
-          <p class="muted">Naye features ya test entries karne ke liye <b>Trial Mode</b> on karein. Ismein ki gayi entries aapke asli <b>Live Farm</b> data se bilkul alag rahengi.</p>
-          <div id="settingsModeStatus" style="margin-bottom:10px"></div>
-          <div class="actions">
-            <button type="button" class="primary" onclick="switchAppMode('live')">🌱 Live Farm Mode</button>
-            <button type="button" style="background:#fef3c7;border-color:#f59e0b;color:#92400e" onclick="switchAppMode('trial')">🧪 Switch to Trial Mode</button>
-            <button type="button" class="danger" onclick="clearTrialSandboxData()">🗑️ Clear Trial Data Only</button>
-          </div>
-        `;
-        if (anchorCard) settingsPanel.insertBefore(trialCard, anchorCard);
-        else settingsPanel.appendChild(trialCard);
-      }
 
       // Owner-Only Card 1: Manage Farm Sites
       if (!document.getElementById('siteMgrCard')) {
@@ -683,7 +645,7 @@
     window.toast(`Crop "${target}" removed`);
   };
 
-  /* 4. NAVIGATION & LOGIN */
+  /* 4. NAVIGATION & LOGIN (WITH SANDBOX) */
   window.drawer = function(open) {
     const d = document.getElementById('drawer');
     const s = document.getElementById('shade');
@@ -722,21 +684,38 @@
     window.scrollTo(0, 0);
   };
 
-  window.login = function() {
-    const r = v('loginRole') || 'supervisor';
+  window.login = async function() {
+    const selected = v('loginRole') || 'supervisor';
     const pin = v('loginPin');
+
+    if (selected === 'sandbox') {
+      await activateAppMode('trial');
+      window.role = 'owner'; // Full testing access inside isolated Sandbox
+      try {
+        localStorage.setItem(ROLEKEY, 'owner');
+        sessionStorage.setItem(ROLEKEY, 'owner');
+      } catch (e) {}
+      const rb = document.getElementById('roleBadge');
+      if (rb) rb.textContent = '🧪 Sandbox';
+      window.go('dashboard');
+      window.toast('🧪 Sandbox Mode ON! Yahan ki trial entries Live Farm se alag rahengi.');
+      return;
+    }
+
+    // Live Farm Login (Supervisor or Owner)
+    await activateAppMode('live');
     const savedPin = String(window.db.ownerPin || '2580');
-    if (r === 'owner' && pin !== savedPin) {
+    if (selected === 'owner' && pin !== savedPin) {
       window.toast('Wrong Owner PIN (Default: 2580)');
       return;
     }
-    window.role = r;
+    window.role = selected;
     try {
-      localStorage.setItem(ROLEKEY, r);
-      sessionStorage.setItem(ROLEKEY, r);
+      localStorage.setItem(ROLEKEY, selected);
+      sessionStorage.setItem(ROLEKEY, selected);
     } catch (e) {}
     const rb = document.getElementById('roleBadge');
-    if (rb) rb.textContent = 'Role: ' + r;
+    if (rb) rb.textContent = 'Role: ' + selected;
     window.go('dashboard');
     window.toast('Login successful');
   };
@@ -756,6 +735,7 @@
     const rb = document.getElementById('roleBadge');
     if (rb) rb.textContent = 'Not logged in';
     currentPanel = 'login';
+    updateModeUI();
   };
 
   window.updateOwnerPin = function() {
@@ -2034,7 +2014,7 @@
 
     if (window.role) {
       const rb = document.getElementById('roleBadge');
-      if (rb) rb.textContent = 'Role: ' + window.role;
+      if (rb) rb.textContent = appMode === 'trial' ? '🧪 Sandbox' : ('Role: ' + window.role);
       window.go('dashboard');
     }
   }
