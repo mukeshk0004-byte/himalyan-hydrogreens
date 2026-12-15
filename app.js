@@ -113,14 +113,17 @@
   const FERT_LIST = ['19:19:19', '13:00:45', '12:61:00', '00:52:34', '00:00:50', '12:32:16', '20:20:20', '16:16:16', 'Calcium nitrate', 'Magnesium Sulphate', 'Boron', 'Humic Acid', 'Sagarika Seaweed', 'Urea', 'Nano Urea', 'DAP', 'Bio fertilizer', 'Other'];
   const TABLES = ['nursery', 'nurseryMortality', 'nurseryActivities', 'fieldTransplants', 'fieldHarvests', 'fieldActivities', 'hydroTransplants', 'hydroHarvests', 'hydroActivities', 'rainEvents', 'labour', 'labourProfiles', 'labourPayments', 'stock', 'water', 'harvestReports', 'finance', 'disease', 'gallery'];
 
-  let appMode = localStorage.getItem(MODE_KEY) || 'live'; // 'live' or 'trial'
+  let appMode = localStorage.getItem(MODE_KEY) || 'live';
+  let activeSettingsCard = 'cloud'; // Default opened card in Settings
+  let activeCalFilter = 'ALL'; // 'ALL', 'fert', 'irr', 'spray', 'nirai', 'harvest'
+
   function activeStorageKey() {
     return appMode === 'trial' ? TRIAL_KEY : LIVE_KEY;
   }
 
   function makeEmptyDB() {
     const base = {
-      version: 32,
+      version: 34,
       ownerPin: '2580',
       sites: [...DEFAULT_SITES],
       customCrops: [...DEFAULT_CROPS],
@@ -230,8 +233,8 @@
       const str = JSON.stringify(window.db);
       saveToVault(str, k);
       localStorage.setItem(k, str);
-      if (appMode === 'live' && typeof window.cloudSyncNow === 'function' && window.cloudReady) {
-        window.cloudSyncNow();
+      if (appMode === 'live' && window.cloudReady) {
+        queueCloudPush();
       }
       return true;
     } catch (e) {
@@ -261,7 +264,251 @@
     return persist();
   }
 
-  /* 1. SANDBOX / LIVE MODE HELPERS */
+  /* =========================================================
+     1. FIREBASE CLOUD SYNCHRONISATION ENGINE (BUILT-IN & LIVE)
+     ========================================================= */
+  let cloudApp = null, cloudAuth = null, cloudFs = null, cloudUser = null, cloudSyncBusy = false;
+  window.cloudReady = false;
+  const BUILT_IN_FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyADFH9kRt7A6MvmwSHerGUpHiHMKtiillY',
+    authDomain: 'himalyan-hydrogreens.firebaseapp.com',
+    projectId: 'himalayan-hydrogreens',
+    storageBucket: 'himalayan-hydrogreens.firebasestorage.app',
+    messagingSenderId: '431386991689',
+    appId: '1:431386991689:web:c90cb47f6c252757def398'
+  };
+  const CLOUD_CONFIG_KEY = 'HHG_FIREBASE_CONFIG_V20';
+  const CLOUD_FARM_KEY = 'HHG_FIREBASE_FARM_V20';
+  const CLOUD_PENDING_KEY = 'HHG_CLOUD_PENDING_V20';
+  let unsubscribers = [];
+
+  function getCloudConfig() {
+    try {
+      return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY) || 'null') || BUILT_IN_FIREBASE_CONFIG;
+    } catch (e) {
+      return BUILT_IN_FIREBASE_CONFIG;
+    }
+  }
+
+  function getFarmId() {
+    return (v('cloudFarmId') || localStorage.getItem(CLOUD_FARM_KEY) || 'himalyan-hydrogreens').trim();
+  }
+
+  function setCloudStatus(msg, ok = false) {
+    const el = document.getElementById('cloudStatus');
+    if (el) {
+      el.textContent = msg;
+      el.className = ok ? 'notice' : 'warn';
+    }
+  }
+
+  function queueCloudPush() {
+    localStorage.setItem(CLOUD_PENDING_KEY, '1');
+    if (window.cloudReady && !cloudSyncBusy && appMode === 'live') {
+      setTimeout(() => window.cloudSyncNow(), 350);
+    }
+  }
+
+  function startRealtimeListeners() {
+    unsubscribers.forEach(u => { try { u(); } catch (e) {} });
+    unsubscribers = [];
+    if (!cloudFs || !cloudUser || appMode !== 'live') return;
+
+    const base = cloudFs.collection('farms').doc(getFarmId()).collection('tables');
+    TABLES.forEach(table => {
+      try {
+        const u = base.doc(table).collection('records').onSnapshot(snap => {
+          if (appMode !== 'live') return;
+          if (snap.empty && (!window.db[table] || !window.db[table].length)) return;
+          let changed = false;
+          const map = new Map((window.db[table] || []).map(x => [String(x.id), x]));
+          snap.docChanges().forEach(change => {
+            const data = change.doc.data();
+            if (change.type === 'removed') {
+              if (map.has(String(data.id))) {
+                map.delete(String(data.id));
+                changed = true;
+              }
+            } else {
+              const cur = map.get(String(data.id));
+              if (!cur || Number(data._updatedAt || data.updatedAt || 0) >= Number(cur._updatedAt || cur.updatedAt || 0)) {
+                map.set(String(data.id), data);
+                changed = true;
+              }
+            }
+          });
+          if (changed) {
+            window.db[table] = Array.from(map.values());
+            const str = JSON.stringify(window.db);
+            saveToVault(str, LIVE_KEY);
+            localStorage.setItem(LIVE_KEY, str);
+            if (typeof window.render === 'function') window.render();
+          }
+        }, err => console.warn('Sync listener:', table, err.message));
+        unsubscribers.push(u);
+      } catch (e) {}
+    });
+  }
+
+  window.initCloud = function() {
+    const cfg = getCloudConfig();
+    if (!cfg || !window.firebase) {
+      setCloudStatus('Firebase SDK loading/offline. Local mode active.');
+      return false;
+    }
+    try {
+      cloudApp = !firebase.apps.length ? firebase.initializeApp(cfg) : firebase.app();
+      cloudAuth = firebase.auth();
+      cloudFs = firebase.firestore();
+      cloudFs.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+      cloudAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
+      cloudAuth.onAuthStateChanged(async u => {
+        cloudUser = u || null;
+        window.cloudReady = !!u;
+        if (u) {
+          setCloudStatus('✅ Cloud Connected: ' + u.email + ' (Farm ID: ' + getFarmId() + ')', true);
+          if (appMode === 'live') {
+            startRealtimeListeners();
+            await window.cloudPullMerge();
+            if (localStorage.getItem(CLOUD_PENDING_KEY)) await window.cloudSyncNow();
+          }
+        } else {
+          unsubscribers.forEach(un => { try { un(); } catch (e) {} });
+          unsubscribers = [];
+          setCloudStatus('Cloud Ready. Enter Email & Password below and tap "Sign In & Sync".');
+        }
+      });
+      return true;
+    } catch (e) {
+      window.cloudReady = false;
+      setCloudStatus('Cloud setup warning: ' + e.message);
+      return false;
+    }
+  };
+
+  window.saveCloudConfig = function() {
+    try {
+      const raw = v('cloudConfig');
+      const cfg = raw ? JSON.parse(raw) : BUILT_IN_FIREBASE_CONFIG;
+      if (!cfg.apiKey || !cfg.projectId) return window.toast('Invalid Firebase config');
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
+      localStorage.setItem(CLOUD_FARM_KEY, getFarmId());
+      window.initCloud();
+      window.toast('Cloud configuration saved!');
+    } catch (e) {
+      window.toast('Invalid JSON in config');
+    }
+  };
+
+  window.cloudSignIn = async function() {
+    if (!cloudAuth) window.initCloud();
+    const email = v('cloudEmail');
+    const password = v('cloudPassword');
+    if (!email || !password) return window.toast('Cloud email aur password daalein');
+    localStorage.setItem(CLOUD_FARM_KEY, getFarmId());
+    setCloudStatus('Signing in to Cloud...');
+    try {
+      await cloudAuth.signInWithEmailAndPassword(email, password);
+      window.toast('✅ Cloud Sign-In & Sync Successful!');
+    } catch (e) {
+      setCloudStatus('❌ Sign-In Failed: ' + e.message);
+      alert('Cloud Sign-In Error:\n' + e.message);
+    }
+  };
+
+  window.cloudSignOut = async function() {
+    try {
+      unsubscribers.forEach(u => { try { u(); } catch (e) {} });
+      unsubscribers = [];
+      if (cloudAuth) await cloudAuth.signOut();
+      window.cloudReady = false;
+      cloudUser = null;
+      setCloudStatus('Signed out from Cloud.');
+      window.toast('Cloud signed out');
+    } catch (e) {}
+  };
+
+  window.cloudPullMerge = async function() {
+    if (!cloudUser || !cloudFs || appMode !== 'live') return false;
+    try {
+      const base = cloudFs.collection('farms').doc(getFarmId()).collection('tables');
+      for (const table of TABLES) {
+        const snap = await base.doc(table).collection('records').get();
+        const remote = snap.docs.map(d => d.data());
+        const map = new Map((window.db[table] || []).map(x => [String(x.id), x]));
+        remote.forEach(x => {
+          if (!x.id) return;
+          const sid = String(x.id);
+          if (!map.has(sid)) {
+            map.set(sid, x);
+          } else {
+            const localTime = Number(map.get(sid)._updatedAt || map.get(sid).updatedAt || 0);
+            const remoteTime = Number(x._updatedAt || x.updatedAt || 0);
+            if (remoteTime > localTime) map.set(sid, x);
+          }
+        });
+        window.db[table] = Array.from(map.values());
+      }
+      const str = JSON.stringify(window.db);
+      saveToVault(str, LIVE_KEY);
+      localStorage.setItem(LIVE_KEY, str);
+      if (typeof window.render === 'function') window.render();
+      return true;
+    } catch (e) {
+      setCloudStatus('Cloud pull error: ' + e.message);
+      return false;
+    }
+  };
+
+  window.cloudSyncNow = async function() {
+    if (appMode !== 'live') return window.toast('Sandbox mode data does not sync to Live Cloud');
+    if (cloudSyncBusy) return false;
+    if (!cloudUser || !cloudFs) {
+      window.toast('Pehle Cloud Email & Password se Sign In karein');
+      return false;
+    }
+    cloudSyncBusy = true;
+    setCloudStatus('🔄 Syncing all farm records with Cloud...', true);
+    try {
+      await window.cloudPullMerge();
+      const base = cloudFs.collection('farms').doc(getFarmId()).collection('tables');
+      for (const table of TABLES) {
+        const rows = window.db[table] || [];
+        for (let i = 0; i < rows.length; i += 400) {
+          const batch = cloudFs.batch();
+          rows.slice(i, i + 400).forEach(r => {
+            const ref = base.doc(table).collection('records').doc(String(r.id));
+            batch.set(ref, {
+              ...r,
+              _table: table,
+              _farmId: getFarmId(),
+              _updatedAt: Number(r.updatedAt || Date.now()),
+              _ownerUid: cloudUser.uid
+            }, { merge: true });
+          });
+          await batch.commit();
+        }
+      }
+      localStorage.removeItem(CLOUD_PENDING_KEY);
+      setCloudStatus('✅ Cloud Synced Successfully • ' + new Date().toLocaleTimeString(), true);
+      window.toast('✅ Cloud Sync Complete!');
+      return true;
+    } catch (e) {
+      setCloudStatus('⚠️ Sync Pending: ' + e.message);
+      return false;
+    } finally {
+      cloudSyncBusy = false;
+    }
+  };
+
+  window.addEventListener('online', () => {
+    if (window.cloudReady && appMode === 'live') window.cloudSyncNow();
+  });
+
+  /* =========================================================
+     2. SANDBOX / LIVE MODE HELPERS
+     ========================================================= */
   async function activateAppMode(targetMode) {
     appMode = targetMode === 'trial' ? 'trial' : 'live';
     localStorage.setItem(MODE_KEY, appMode);
@@ -287,6 +534,9 @@
           if (liveObj.cropConfigs) window.db.cropConfigs = Object.assign({}, liveObj.cropConfigs);
         }
       } catch (e) {}
+    } else if (window.cloudReady) {
+      startRealtimeListeners();
+      window.cloudPullMerge();
     }
     updateModeUI();
   }
@@ -344,9 +594,44 @@
     }
   }
 
-  /* 2. LAYOUT, LOGIN SANDBOX OPTION & OWNER-ONLY SETTINGS SETUP */
+  /* =========================================================
+     3. SETTINGS BUTTON-GRID CONTROLLER (CLICK TO OPEN CARD)
+     ========================================================= */
+  window.openSettingCard = function(cardKey) {
+    activeSettingsCard = cardKey;
+    const isOwner = window.role === 'owner';
+
+    const allCards = ['sites', 'crops', 'formulas', 'pin', 'cloud', 'backup', 'install', 'purge'];
+    allCards.forEach(k => {
+      const cardEl = document.getElementById('scard_' + k);
+      const btnEl = document.getElementById('sbtn_' + k);
+      const isRestricted = ['sites', 'crops', 'formulas', 'pin', 'purge'].includes(k);
+
+      if (btnEl) {
+        btnEl.style.display = (isRestricted && !isOwner) ? 'none' : 'flex';
+        if (k === activeSettingsCard) {
+          btnEl.style.background = '#176b45';
+          btnEl.style.color = '#ffffff';
+          btnEl.style.borderColor = '#176b45';
+        } else {
+          btnEl.style.background = '#ffffff';
+          btnEl.style.color = '#18352a';
+          btnEl.style.borderColor = '#cfded5';
+        }
+      }
+
+      if (cardEl) {
+        const show = (k === activeSettingsCard) && (!isRestricted || isOwner);
+        cardEl.classList.toggle('hidden', !show);
+      }
+    });
+  };
+
+  /* =========================================================
+     4. LAYOUT, LOGIN SANDBOX & ORGANIZED SETTINGS MENU
+     ========================================================= */
   function upgradeLayout() {
-    // 1. Add "Sandbox" option right on the Login page dropdown
+    // 1. Login page dropdown with Sandbox option
     const loginSel = document.getElementById('loginRole');
     if (loginSel && !Array.from(loginSel.options).some(o => o.value === 'sandbox')) {
       loginSel.innerHTML = `
@@ -356,7 +641,7 @@
       `;
     }
 
-    // 2. Clean Dashboard Top Bar: remove "5 Sites & 15 Tunnels Live Operations." & keep only Crop Calendar button
+    // 2. Clean Dashboard Top Bar
     const dashTopCard = document.querySelector('#dashboard .card');
     if (dashTopCard) {
       const subP = dashTopCard.querySelector('p');
@@ -367,7 +652,7 @@
       }
     }
 
-    // 3. Bottom 5-button nav: Nursery, My Crops, Hydro, Labour, Stock
+    // 3. Bottom 5-button nav
     const bNav = document.getElementById('bottom');
     if (bNav) {
       bNav.innerHTML = `
@@ -379,101 +664,125 @@
       `;
     }
 
-    // Remove separate Custom Formulas button from Drawer (kept inside Settings)
+    // Remove separate Custom Formulas button from Drawer
     document.querySelectorAll('#drawer button').forEach(btn => {
       if ((btn.getAttribute('onclick') || '').includes("'formulaMgr'")) {
         btn.remove();
       }
     });
 
+    // 4. Organize Settings into Clean Button Grid + Single Active Panel
     const settingsPanel = document.getElementById('settings');
-    if (settingsPanel) {
-      const anchorCard = settingsPanel.querySelectorAll('.card')[1] || null;
+    if (settingsPanel && !document.getElementById('settingsMenuGrid')) {
+      const oldFormulaSec = document.getElementById('formulaMgr');
+      if (oldFormulaSec) oldFormulaSec.remove();
 
-      // Owner-Only Card 1: Manage Farm Sites
-      if (!document.getElementById('siteMgrCard')) {
-        const siteCard = document.createElement('div');
-        siteCard.id = 'siteMgrCard';
-        siteCard.className = 'card owner-only';
-        siteCard.innerHTML = `
-          <h3>📍 Owner: Manage Farm Sites</h3>
-          <p class="muted">Yahan jo bhi sites add karenge, woh poore app mein har jagah dropdown menu mein dikhengi.</p>
-          <div class="row" style="margin-bottom:8px">
-            <input id="newSiteInput" placeholder="New Site Name (e.g. Site 6 / Polyhouse 1)">
-            <button type="button" class="primary" onclick="addNewSite()">+ Add Site</button>
-          </div>
-          <div id="siteTagsList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
-        `;
-        if (anchorCard) settingsPanel.insertBefore(siteCard, anchorCard);
-        else settingsPanel.appendChild(siteCard);
-      }
+      const existingCards = Array.from(settingsPanel.querySelectorAll('.card'));
+      const installCard = existingCards[0] || null;
+      const pinCard = existingCards[1] || null;
+      const cloudCard = existingCards[2] || null;
+      const backupCard = existingCards[3] || null;
+      const purgeCard = existingCards[4] || null;
 
-      // Owner-Only Card 2: Manage Crops & Varieties
-      if (!document.getElementById('cropMgrCard')) {
-        const cropCard = document.createElement('div');
-        cropCard.id = 'cropMgrCard';
-        cropCard.className = 'card owner-only';
-        cropCard.innerHTML = `
-          <h3>🌱 Owner: Manage Crops & Varieties</h3>
-          <p class="muted">Purane crops pehle se safe hain. Yahan naya crop ya kisi crop ki nayi variety add karein — poore app ke dropdown mein turant aa jayegi.</p>
-          <div class="form" style="margin-top:8px">
-            <input id="newCropNameInput" placeholder="Crop Name (e.g. Strawberry / Zucchini / Celery)">
-            <input id="newCropVarsInput" placeholder="Varieties comma se alag karein (e.g. Winter Dawn, Camarosa)">
-            <button type="button" class="primary" onclick="addNewCropOrVariety()">+ Add Crop / Variety</button>
-          </div>
-          <div style="margin-top:10px;font-weight:700;font-size:12.5px;color:#134e35">Active Crops List:</div>
-          <div id="cropTagsList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
-        `;
-        if (anchorCard) settingsPanel.insertBefore(cropCard, anchorCard);
-        else settingsPanel.appendChild(cropCard);
-      }
+      if (installCard) installCard.id = 'scard_install';
+      if (pinCard) pinCard.id = 'scard_pin';
+      if (cloudCard) cloudCard.id = 'scard_cloud';
+      if (backupCard) backupCard.id = 'scard_backup';
+      if (purgeCard) purgeCard.id = 'scard_purge';
 
-      // Owner-Only Card 3: Custom Crop Formulas & Timing
-      if (!document.getElementById('settingsFormulaCard')) {
-        const oldSection = document.getElementById('formulaMgr');
-        if (oldSection) oldSection.remove();
+      // Create Clean Button Grid Menu at top of Settings
+      const menuGrid = document.createElement('div');
+      menuGrid.id = 'settingsMenuGrid';
+      menuGrid.className = 'grid';
+      menuGrid.style.marginBottom = '12px';
+      menuGrid.innerHTML = `
+        <button type="button" id="sbtn_cloud" onclick="openSettingCard('cloud')">☁️ Cloud Sync</button>
+        <button type="button" id="sbtn_sites" class="owner-only" onclick="openSettingCard('sites')">📍 Manage Sites</button>
+        <button type="button" id="sbtn_crops" class="owner-only" onclick="openSettingCard('crops')">🌱 Manage Crops</button>
+        <button type="button" id="sbtn_formulas" class="owner-only" onclick="openSettingCard('formulas')">🧮 Crop Formulas</button>
+        <button type="button" id="sbtn_pin" class="owner-only" onclick="openSettingCard('pin')">🔐 Owner Passcode</button>
+        <button type="button" id="sbtn_backup" onclick="openSettingCard('backup')">💾 Backup & CSV</button>
+        <button type="button" id="sbtn_install" onclick="openSettingCard('install')">📲 Install App</button>
+        <button type="button" id="sbtn_purge" class="owner-only" onclick="openSettingCard('purge')">⚠️ Purge Data</button>
+      `;
 
-        const fCard = document.createElement('div');
-        fCard.id = 'settingsFormulaCard';
-        fCard.className = 'card owner-only';
-        fCard.innerHTML = `
-          <h3>🧮 Owner: Custom Crop Formulas & Timing</h3>
-          <p class="muted">Har crop ka Yield multiplier aur Harvest cycle/timing yahan se customize karein.</p>
-          <div class="form" style="margin-top:8px">
-            <label class="muted">Select Crop:</label>
-            <select id="cfgCropSelect" onchange="loadCropConfigToForm()"></select>
-            <div class="row">
-              <div>
-                <label class="muted">Days to 1st Harvest:</label>
-                <input id="cfgDays" type="number" placeholder="Days">
-              </div>
-              <div>
-                <label class="muted">Harvest Window (Days):</label>
-                <input id="cfgWindow" type="number" placeholder="e.g. 70">
-              </div>
+      // Create Owner-Only Cards for Sites, Crops, Formulas
+      const siteCard = document.createElement('div');
+      siteCard.id = 'scard_sites';
+      siteCard.className = 'card owner-only hidden';
+      siteCard.innerHTML = `
+        <h3>📍 Manage Farm Sites</h3>
+        <p class="muted">Yahan jo bhi sites add karenge, woh poore app mein har jagah dropdown menu mein dikhengi.</p>
+        <div class="row" style="margin-bottom:8px">
+          <input id="newSiteInput" placeholder="New Site Name (e.g. Site 6 / Polyhouse 1)">
+          <button type="button" class="primary" onclick="addNewSite()">+ Add Site</button>
+        </div>
+        <div id="siteTagsList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      `;
+
+      const cropCard = document.createElement('div');
+      cropCard.id = 'scard_crops';
+      cropCard.className = 'card owner-only hidden';
+      cropCard.innerHTML = `
+        <h3>🌱 Manage Crops & Varieties</h3>
+        <p class="muted">Purane crops pehle se safe hain. Yahan naya crop ya kisi crop ki nayi variety add karein.</p>
+        <div class="form" style="margin-top:8px">
+          <input id="newCropNameInput" placeholder="Crop Name (e.g. Strawberry / Zucchini)">
+          <input id="newCropVarsInput" placeholder="Varieties comma se alag karein (e.g. Winter Dawn, Camarosa)">
+          <button type="button" class="primary" onclick="addNewCropOrVariety()">+ Add Crop / Variety</button>
+        </div>
+        <div style="margin-top:10px;font-weight:700;font-size:12.5px;color:#134e35">Active Crops List:</div>
+        <div id="cropTagsList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+      `;
+
+      const fCard = document.createElement('div');
+      fCard.id = 'scard_formulas';
+      fCard.className = 'card owner-only hidden';
+      fCard.innerHTML = `
+        <h3>🧮 Custom Crop Formulas & Timing</h3>
+        <p class="muted">Har crop ka Yield multiplier aur Harvest cycle/timing yahan se customize karein.</p>
+        <div class="form" style="margin-top:8px">
+          <label class="muted">Select Crop:</label>
+          <select id="cfgCropSelect" onchange="loadCropConfigToForm()"></select>
+          <div class="row">
+            <div>
+              <label class="muted">Days to 1st Harvest:</label>
+              <input id="cfgDays" type="number" placeholder="Days">
             </div>
-            <div class="row">
-              <div>
-                <label class="muted">Yield Multiplier:</label>
-                <input id="cfgYield" type="number" step="0.01" placeholder="Yield">
-              </div>
-              <div>
-                <label class="muted">Multiplier Basis:</label>
-                <select id="cfgBasis">
-                  <option value="per_plant">Per Plant Total (kg)</option>
-                  <option value="per_kg">Per kg Seed Ratio (x times)</option>
-                  <option value="per_gm">Per gm Seed Ratio (kg yield)</option>
-                </select>
-              </div>
+            <div>
+              <label class="muted">Harvest Window (Days):</label>
+              <input id="cfgWindow" type="number" placeholder="e.g. 70">
             </div>
-            <button type="button" class="primary" onclick="saveCropConfig()">💾 Update Crop Formula</button>
           </div>
-          <div style="margin-top:12px;font-weight:700;font-size:13px;color:#134e35">Active Formula Rules:</div>
-          <div id="formulaRulesList" class="list" style="margin-top:6px"></div>
-        `;
-        if (anchorCard) settingsPanel.insertBefore(fCard, anchorCard);
-        else settingsPanel.appendChild(fCard);
+          <div class="row">
+            <div>
+              <label class="muted">Yield Multiplier:</label>
+              <input id="cfgYield" type="number" step="0.01" placeholder="Yield">
+            </div>
+            <div>
+              <label class="muted">Multiplier Basis:</label>
+              <select id="cfgBasis">
+                <option value="per_plant">Per Plant Total (kg)</option>
+                <option value="per_kg">Per kg Seed Ratio (x times)</option>
+                <option value="per_gm">Per gm Seed Ratio (kg yield)</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="primary" onclick="saveCropConfig()">💾 Update Crop Formula</button>
+        </div>
+        <div style="margin-top:12px;font-weight:700;font-size:13px;color:#134e35">Active Formula Rules:</div>
+        <div id="formulaRulesList" class="list" style="margin-top:6px"></div>
+      `;
+
+      const secTitle = settingsPanel.querySelector('.section');
+      if (secTitle && secTitle.nextSibling) {
+        settingsPanel.insertBefore(menuGrid, secTitle.nextSibling);
+      } else {
+        settingsPanel.appendChild(menuGrid);
       }
+      settingsPanel.appendChild(siteCard);
+      settingsPanel.appendChild(cropCard);
+      settingsPanel.appendChild(fCard);
     }
 
     const gCropEl = document.getElementById('gCrop');
@@ -495,7 +804,9 @@
     });
   }
 
-  /* 3. GLOBAL SITE & CROP MANAGERS (OWNER ONLY) */
+  /* =========================================================
+     5. GLOBAL SITE & CROP MANAGERS (OWNER ONLY)
+     ========================================================= */
   window.refreshSiteDropdowns = function() {
     const sites = window.db.sites || DEFAULT_SITES;
     const optsHtml = sites.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -645,7 +956,9 @@
     window.toast(`Crop "${target}" removed`);
   };
 
-  /* 4. NAVIGATION & LOGIN (WITH SANDBOX) */
+  /* =========================================================
+     6. NAVIGATION & LOGIN (WITH SANDBOX)
+     ========================================================= */
   window.drawer = function(open) {
     const d = document.getElementById('drawer');
     const s = document.getElementById('shade');
@@ -690,7 +1003,7 @@
 
     if (selected === 'sandbox') {
       await activateAppMode('trial');
-      window.role = 'owner'; // Full testing access inside isolated Sandbox
+      window.role = 'owner';
       try {
         localStorage.setItem(ROLEKEY, 'owner');
         sessionStorage.setItem(ROLEKEY, 'owner');
@@ -702,7 +1015,6 @@
       return;
     }
 
-    // Live Farm Login (Supervisor or Owner)
     await activateAppMode('live');
     const savedPin = String(window.db.ownerPin || '2580');
     if (selected === 'owner' && pin !== savedPin) {
@@ -748,7 +1060,9 @@
     window.toast('Owner passcode updated!');
   };
 
-  /* 5. TABS & DROPDOWNS */
+  /* =========================================================
+     7. TABS & FORM HELPERS
+     ========================================================= */
   window.updateVarieties = function(id, crop) {
     const s = document.getElementById(id);
     if (!s) return;
@@ -855,7 +1169,9 @@
     }
   };
 
-  /* 6. NURSERY & MORTALITY */
+  /* =========================================================
+     8. NURSERY & MORTALITY
+     ========================================================= */
   function nurseryStock(variety, ready = false) {
     let total = 0;
     (window.db.nursery || []).forEach(b => {
@@ -942,7 +1258,9 @@
     window.render();
   };
 
-  /* 7. YIELD CALCULATOR & CUSTOM FORMULAS */
+  /* =========================================================
+     9. YIELD CALCULATOR & CUSTOM FORMULAS
+     ========================================================= */
   function calculateCropHarvest(crop, qty, unitMode) {
     const cfgs = window.db.cropConfigs || DEFAULT_CROP_FORMULAS;
     const c = cfgs[crop] || { days: 50, window: 20, yieldVal: 1.0, basis: 'per_plant' };
@@ -998,7 +1316,9 @@
     window.render();
   };
 
-  /* 8. FIELD, HYDRO, RAINING & CROP CALENDAR */
+  /* =========================================================
+     10. FIELD, HYDRO, RAINING & TABULAR CROP CALENDAR
+     ========================================================= */
   window.saveFieldT = function() {
     const m = v('fTMethod') || 'nursery';
     const crop = v('fTCrop'), vr = v('fTVar');
@@ -1181,6 +1501,7 @@
   };
 
   window.openCropCalendarForBatch = function(batchId) {
+    activeCalFilter = 'ALL';
     window.go('calendar');
     setTimeout(() => {
       const sel = document.getElementById('calBatchSelect');
@@ -1191,6 +1512,11 @@
     }, 50);
   };
 
+  window.setCalFilter = function(catKey) {
+    activeCalFilter = catKey || 'ALL';
+    window.renderCropCalendar();
+  };
+
   function getCropCalendarData(batchId) {
     const fB = (window.db.fieldTransplants || []).find(x => String(x.id) === String(batchId));
     const hB = (window.db.hydroTransplants || []).find(x => String(x.id) === String(batchId));
@@ -1199,6 +1525,7 @@
     const isField = !!fB;
     const startD = new Date(batch.date);
     const events = [{
+      cat: 'sow',
       date: batch.date,
       dayNum: 0,
       type: batch.method === 'direct' ? '🌱 Direct Sowing' : '🌱 Transplant',
@@ -1213,7 +1540,15 @@
       const locMatch = !a.batchId && a.site === batch.site &&
         ((isField && a.field && a.field === batch.field) || (!isField && a.section && a.section === batch.tunnel));
       if (directMatch || locMatch) {
+        const tLow = (a.type || '').toLowerCase();
+        let cat = 'other';
+        if (tLow.includes('fertigation') || tLow.includes('nutrition')) cat = 'fert';
+        else if (tLow.includes('irrigation')) cat = 'irr';
+        else if (tLow.includes('pest') || tLow.includes('spray')) cat = 'spray';
+        else if (tLow.includes('nirai') || tLow.includes('godai') || tLow.includes('earthing')) cat = 'nirai';
+
         events.push({
+          cat: cat,
           date: a.date,
           dayNum: Math.max(0, Math.floor((new Date(a.date) - startD) / 86400000)),
           type: `⚡ ${a.type}`,
@@ -1228,11 +1563,12 @@
         if (r.date < batch.date) return;
         if (r.site === 'ALL' || r.site === batch.site) {
           events.push({
+            cat: 'irr',
             date: r.date,
             dayNum: Math.max(0, Math.floor((new Date(r.date) - startD) / 86400000)),
             type: '🌧️ Natural Raining',
-            details: r.intensity || 'Rain',
-            notes: r.notes || 'Auto-logged'
+            details: r.intensity || 'Rain Irrigation',
+            notes: r.notes || 'Auto-logged for Open Field'
           });
         }
       });
@@ -1247,6 +1583,7 @@
       if (directMatch || locMatch) {
         totalHarvKg += Number(h.kg) || 0;
         events.push({
+          cat: 'harvest',
           date: h.date,
           dayNum: Math.max(0, Math.floor((new Date(h.date) - startD) / 86400000)),
           type: '⚖️ Harvest',
@@ -1275,30 +1612,84 @@
     const { batch, isField, events, totalHarvKg } = data;
     const ageNow = Math.max(0, Math.floor((new Date(today()) - new Date(batch.date)) / 86400000));
     const calc = calculateCropHarvest(batch.crop || '', Number(batch.plants) || 0, batch.unitMode || 'weight_kg');
-    const rainCount = events.filter(e => e.type.includes('Raining')).length;
-    const fertCount = events.filter(e => e.type.includes('Fertigation')).length;
-    const sprayCount = events.filter(e => e.type.includes('Pest')).length;
 
+    const fertCount = events.filter(e => e.cat === 'fert').length;
+    const irrCount = events.filter(e => e.cat === 'irr').length;
+    const sprayCount = events.filter(e => e.cat === 'spray').length;
+    const niraiCount = events.filter(e => e.cat === 'nirai').length;
+    const harvCount = events.filter(e => e.cat === 'harvest').length;
+
+    // Organised Tabular Summary with Clickable Count Cells
     sumCard.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         <div>
           <h3 style="margin:0;color:#134e35">${esc(batch.crop)} — ${esc(batch.variety)}</h3>
           <p class="muted" style="margin:4px 0">📍 <b>${esc(batch.site)}</b> (${esc(isField ? batch.field : batch.tunnel)}) | Sown: <b>${batch.date}</b> | Age: <b>Day ${ageNow}</b></p>
         </div>
         <span class="badge">${isField ? 'Open Field' : 'Hydroponic'}</span>
       </div>
-      <div class="grid" style="margin-top:10px">
-        <div class="item" style="background:#f2fbf6"><b>Expected / Actual Yield</b><br><span style="font-size:15px;font-weight:800;color:#134e35">${calc.estKg.toFixed(1)} kg Est.</span> / <b>${totalHarvKg.toFixed(1)} kg</b></div>
-        <div class="item" style="background:#eff6ff"><b>Season Summary</b><br><span style="font-size:12px">Fertigations: <b>${fertCount}</b> | Sprays: <b>${sprayCount}</b> | Rains: <b>${rainCount}</b></span></div>
+
+      <div class="table-container" style="margin-bottom:10px">
+        <table class="table">
+          <tr>
+            <th>Activity Category</th>
+            <th>Total Count</th>
+            <th>Action</th>
+          </tr>
+          <tr onclick="setCalFilter('fert')" style="cursor:pointer;${activeCalFilter === 'fert' ? 'background:#d1fae5' : ''}">
+            <td><b>💧 No. of Fertigation / Nutrition</b></td>
+            <td><b style="font-size:15px;color:#134e35">${fertCount}</b></td>
+            <td><span class="badge">View Dates →</span></td>
+          </tr>
+          <tr onclick="setCalFilter('irr')" style="cursor:pointer;${activeCalFilter === 'irr' ? 'background:#dbeafe' : ''}">
+            <td><b>🚰 No. of Irrigation (Drip/Sprinkler/Rain)</b></td>
+            <td><b style="font-size:15px;color:#0369a1">${irrCount}</b></td>
+            <td><span class="badge">View Dates →</span></td>
+          </tr>
+          <tr onclick="setCalFilter('spray')" style="cursor:pointer;${activeCalFilter === 'spray' ? 'background:#fef3c7' : ''}">
+            <td><b>🛡️ No. of Sprays (Pest / Fungicide)</b></td>
+            <td><b style="font-size:15px;color:#b45309">${sprayCount}</b></td>
+            <td><span class="badge">View Dates →</span></td>
+          </tr>
+          <tr onclick="setCalFilter('nirai')" style="cursor:pointer;${activeCalFilter === 'nirai' ? 'background:#f3e8ff' : ''}">
+            <td><b>🌿 No. of Nirai / Godai / Earthing</b></td>
+            <td><b style="font-size:15px;color:#6d28d9">${niraiCount}</b></td>
+            <td><span class="badge">View Dates →</span></td>
+          </tr>
+          <tr onclick="setCalFilter('harvest')" style="cursor:pointer;${activeCalFilter === 'harvest' ? 'background:#dcfce7' : ''}">
+            <td><b>⚖️ Harvest Pickings (${totalHarvKg.toFixed(1)} / ${calc.estKg.toFixed(1)} kg Est.)</b></td>
+            <td><b style="font-size:15px;color:#15803d">${harvCount}</b></td>
+            <td><span class="badge">View Dates →</span></td>
+          </tr>
+        </table>
+      </div>
+      <div class="actions">
+        <button type="button" class="${activeCalFilter === 'ALL' ? 'primary' : ''}" style="padding:7px 12px;font-size:12px" onclick="setCalFilter('ALL')">📋 Show Complete Timeline (${events.length})</button>
       </div>
     `;
 
-    let h = '<div class="table-container"><table class="table"><tr><th>Date</th><th>Crop Age</th><th>Activity / Event</th><th>Details & Dose</th></tr>';
-    events.forEach(ev => {
-      const isRain = ev.type.includes('Raining');
-      h += `<tr ${isRain ? 'style="background:#eff6ff"' : ''}><td><b>${ev.date}</b></td><td><span class="badge ${isRain ? 'badge-rain' : ''}">Day ${ev.dayNum}</span></td><td><b>${esc(ev.type)}</b></td><td>${esc(ev.details)}</td></tr>`;
-    });
-    h += '</table></div>';
+    // Filtered Date-Wise Detailed Table
+    const filteredEvents = activeCalFilter === 'ALL' ? events : events.filter(e => e.cat === activeCalFilter);
+    const filterTitleMap = {
+      ALL: 'All Activities (Complete Season)',
+      fert: '💧 Fertigation / Nutrition — Date-Wise Details',
+      irr: '🚰 Irrigation & Raining — Date-Wise Details',
+      spray: '🛡️ Pest / Spray Applications — Date-Wise Details',
+      nirai: '🌿 Nirai / Godai / Staking — Date-Wise Details',
+      harvest: '⚖️ Harvest Pickings — Date-Wise Details'
+    };
+
+    let h = `<div style="font-weight:800;color:#134e35;margin-bottom:8px;font-size:14px">${filterTitleMap[activeCalFilter] || 'Details'}</div>`;
+    if (!filteredEvents.length) {
+      h += '<span class="muted">No entries recorded under this category yet.</span>';
+    } else {
+      h += '<div class="table-container"><table class="table"><tr><th>Date</th><th>Crop Age</th><th>Activity</th><th>Detailed Dose / Notes</th></tr>';
+      filteredEvents.forEach(ev => {
+        const isRain = ev.type.includes('Raining');
+        h += `<tr ${isRain ? 'style="background:#eff6ff"' : ''}><td><b>${ev.date}</b></td><td><span class="badge ${isRain ? 'badge-rain' : ''}">Day ${ev.dayNum}</span></td><td><b>${esc(ev.type)}</b></td><td>${esc(ev.details)}</td></tr>`;
+      });
+      h += '</table></div>';
+    }
     tblCard.innerHTML = h;
   };
 
@@ -1308,8 +1699,8 @@
     const data = getCropCalendarData(bid);
     if (!data) return;
     const { batch, events } = data;
-    const headers = ['Crop', 'Variety', 'Site', 'Location', 'Date', 'Day', 'Activity', 'Details'];
-    const rows = events.map(e => [batch.crop, batch.variety, batch.site, batch.field || batch.tunnel, e.date, e.dayNum, e.type, e.details].map(x => JSON.stringify(x ?? '')).join(','));
+    const headers = ['Crop', 'Variety', 'Site', 'Location', 'Date', 'Day', 'Category', 'Activity', 'Details', 'Notes'];
+    const rows = events.map(e => [batch.crop, batch.variety, batch.site, batch.field || batch.tunnel, e.date, e.dayNum, e.cat, e.type, e.details, e.notes].map(x => JSON.stringify(x ?? '')).join(','));
     const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -1317,7 +1708,9 @@
     a.click();
   };
 
-  /* 9. LABOUR, STOCK, HARVEST REPORT, DISEASE & GALLERY */
+  /* =========================================================
+     11. LABOUR, STOCK, HARVEST REPORT, DISEASE & GALLERY
+     ========================================================= */
   window.saveLabour = function() {
     const name = v('lName'), type = v('lType'), date = v('lDate') || today();
     if (!name) return window.toast('Labour name required');
@@ -1498,7 +1891,9 @@
     document.getElementById('directSownModal')?.classList.add('hidden');
   };
 
-  /* 10. BACKUP, RESTORE, CSV & OWNER PERMANENT PURGE */
+  /* =========================================================
+     12. BACKUP, RESTORE, CSV & OWNER PERMANENT PURGE
+     ========================================================= */
   window.exportBackup = function() {
     try {
       const jsonStr = JSON.stringify(window.db, null, 2);
@@ -1599,8 +1994,7 @@
 
     if (appMode === 'live' && window.cloudReady && window.cloudFs && window.cloudUser) {
       try {
-        const farmId = localStorage.getItem('HHG_FIREBASE_FARM_V20') || 'himalyan-hydrogreens';
-        const base = window.cloudFs.collection('farms').doc(farmId).collection('tables');
+        const base = window.cloudFs.collection('farms').doc(getFarmId()).collection('tables');
         for (const t of TABLES) {
           const snap = await base.doc(t).collection('records').get();
           const batch = window.cloudFs.batch();
@@ -1614,7 +2008,9 @@
     window.render();
   };
 
-  /* 11. MASTER RENDER FUNCTION */
+  /* =========================================================
+     13. MASTER RENDER FUNCTION
+     ========================================================= */
   function populateBatchSelectors() {
     const fBatches = (window.db.fieldTransplants || []).slice().reverse();
     const hBatches = (window.db.hydroTransplants || []).slice().reverse();
@@ -1673,6 +2069,7 @@
       el.style.display = isOwner ? '' : 'none';
     });
 
+    window.openSettingCard(activeSettingsCard);
     updateModeUI();
     window.refreshSiteDropdowns();
     window.refreshCropDropdowns();
@@ -1809,7 +2206,7 @@
         : '<span class="muted">No photos uploaded in the last 7 days</span>';
     }
 
-    // Custom Formula Rules List (Owner inside Settings)
+    // Custom Formula Rules List
     const fRulesEl = document.getElementById('formulaRulesList');
     if (fRulesEl) {
       const cfgs = window.db.cropConfigs || DEFAULT_CROP_FORMULAS;
@@ -1982,7 +2379,9 @@
     if (gallListEl) gallListEl.innerHTML = (window.db.gallery || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.crop)}</b> • ${x.date}<br><img src="${x.image}" style="max-width:100%;border-radius:10px;margin-top:5px"><br>${esc(x.note || '')}</div>`).join('') || '<span class="muted">No photos</span>';
   };
 
-  /* 12. INITIALIZATION */
+  /* =========================================================
+     14. INITIALIZATION
+     ========================================================= */
   async function bootApp() {
     upgradeLayout();
     const vaultData = await loadFromVault(activeStorageKey());
@@ -2003,10 +2402,20 @@
       if (el) el.innerHTML = '<option value="">None</option>' + FERT_LIST.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
     });
 
+    const ccEl = document.getElementById('cloudConfig');
+    if (ccEl && !ccEl.value) {
+      ccEl.value = JSON.stringify(getCloudConfig(), null, 2);
+    }
+    const cfEl = document.getElementById('cloudFarmId');
+    if (cfEl) {
+      cfEl.value = localStorage.getItem(CLOUD_FARM_KEY) || 'himalyan-hydrogreens';
+    }
+
     document.querySelectorAll('input[type=date]').forEach(inp => {
       if (!inp.value) inp.value = today();
     });
 
+    window.initCloud();
     updateModeUI();
     window.refreshSiteDropdowns();
     window.refreshCropDropdowns();
