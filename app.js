@@ -55,7 +55,10 @@
     else document.addEventListener('DOMContentLoaded', attachSplash);
   })();
 
-  const KEY = 'HHG_V19_DB';
+  /* STORAGE KEYS FOR SEPARATE LIVE vs TRIAL SANDBOX */
+  const LIVE_KEY = 'HHG_V19_DB';
+  const TRIAL_KEY = 'HHG_TRIAL_SANDBOX_DB';
+  const MODE_KEY = 'HHG_APP_MODE';
   const ROLEKEY = 'HHG_V19_ROLE';
   const IDB_NAME = 'HHG_PERMANENT_VAULT';
   const IDB_STORE = 'farm_state';
@@ -110,9 +113,14 @@
   const FERT_LIST = ['19:19:19', '13:00:45', '12:61:00', '00:52:34', '00:00:50', '12:32:16', '20:20:20', '16:16:16', 'Calcium nitrate', 'Magnesium Sulphate', 'Boron', 'Humic Acid', 'Sagarika Seaweed', 'Urea', 'Nano Urea', 'DAP', 'Bio fertilizer', 'Other'];
   const TABLES = ['nursery', 'nurseryMortality', 'nurseryActivities', 'fieldTransplants', 'fieldHarvests', 'fieldActivities', 'hydroTransplants', 'hydroHarvests', 'hydroActivities', 'rainEvents', 'labour', 'labourProfiles', 'labourPayments', 'stock', 'water', 'harvestReports', 'finance', 'disease', 'gallery'];
 
+  let appMode = localStorage.getItem(MODE_KEY) || 'live'; // 'live' or 'trial'
+  function activeStorageKey() {
+    return appMode === 'trial' ? TRIAL_KEY : LIVE_KEY;
+  }
+
   function makeEmptyDB() {
     const base = {
-      version: 30,
+      version: 31,
       ownerPin: '2580',
       sites: [...DEFAULT_SITES],
       customCrops: [...DEFAULT_CROPS],
@@ -162,39 +170,41 @@
     });
   }
 
-  async function saveToVault(str) {
+  async function saveToVault(str, storeKey) {
     try {
       const idb = await openVault();
       const tx = idb.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put(str, KEY);
+      tx.objectStore(IDB_STORE).put(str, storeKey || activeStorageKey());
     } catch (e) {}
   }
 
-  async function loadFromVault() {
+  async function loadFromVault(storeKey) {
     try {
       const idb = await openVault();
       return await new Promise(res => {
         const tx = idb.transaction(IDB_STORE, 'readonly');
-        const req = tx.objectStore(IDB_STORE).get(KEY);
+        const req = tx.objectStore(IDB_STORE).get(storeKey || activeStorageKey());
         req.onsuccess = () => res(req.result || null);
         req.onerror = () => res(null);
       });
     } catch (e) { return null; }
   }
 
-  if (typeof window.db === 'undefined' || !window.db) {
+  function loadActiveDBSync() {
+    const k = activeStorageKey();
     try {
-      const saved = localStorage.getItem(KEY);
+      const saved = localStorage.getItem(k);
       window.db = saved ? Object.assign(makeEmptyDB(), JSON.parse(saved)) : makeEmptyDB();
     } catch (e) {
       window.db = makeEmptyDB();
     }
+    if (!Array.isArray(window.db.sites) || !window.db.sites.length) window.db.sites = [...DEFAULT_SITES];
+    if (!window.db.cropConfigs) window.db.cropConfigs = Object.assign({}, DEFAULT_CROP_FORMULAS);
+    ensureCropCatalog(window.db);
+    TABLES.forEach(t => { if (!Array.isArray(window.db[t])) window.db[t] = []; });
   }
-  if (!Array.isArray(window.db.sites) || !window.db.sites.length) window.db.sites = [...DEFAULT_SITES];
-  if (!window.db.cropConfigs) window.db.cropConfigs = Object.assign({}, DEFAULT_CROP_FORMULAS);
-  ensureCropCatalog(window.db);
-  TABLES.forEach(t => { if (!Array.isArray(window.db[t])) window.db[t] = []; });
 
+  loadActiveDBSync();
   window.role = window.role || localStorage.getItem(ROLEKEY) || sessionStorage.getItem(ROLEKEY) || '';
   let currentPanel = 'login';
 
@@ -216,10 +226,12 @@
 
   function persist() {
     try {
+      const k = activeStorageKey();
       const str = JSON.stringify(window.db);
-      saveToVault(str);
-      localStorage.setItem(KEY, str);
-      if (typeof window.cloudSyncNow === 'function' && window.cloudReady) {
+      saveToVault(str, k);
+      localStorage.setItem(k, str);
+      // Sync to Firebase ONLY when in Live Farm mode (never pollute cloud with Trial data!)
+      if (appMode === 'live' && typeof window.cloudSyncNow === 'function' && window.cloudReady) {
         window.cloudSyncNow();
       }
       return true;
@@ -250,13 +262,117 @@
     return persist();
   }
 
-  /* 1. LAYOUT, BOTTOM BAR & OWNER-ONLY SETTINGS SETUP */
-  function upgradeLayout() {
-    const dashHeaderActions = document.querySelector('#dashboard .card .actions');
-    if (dashHeaderActions) {
-      dashHeaderActions.innerHTML = `<button type="button" class="primary" style="padding:8px 13px;font-size:12.5px" onclick="go('calendar')">📅 Crop Calendar</button>`;
+  /* 1. TRIAL / SANDBOX SWITCHER */
+  window.switchAppMode = async function(targetMode) {
+    const newMode = targetMode || (appMode === 'live' ? 'trial' : 'live');
+    if (newMode === appMode) return;
+    appMode = newMode;
+    localStorage.setItem(MODE_KEY, appMode);
+
+    loadActiveDBSync();
+    const vaultStr = await loadFromVault(activeStorageKey());
+    if (vaultStr) {
+      try {
+        window.db = Object.assign(makeEmptyDB(), JSON.parse(vaultStr));
+        ensureCropCatalog(window.db);
+      } catch (e) {}
     }
 
+    // Inherit Sites, Crops, Formulas & Owner PIN from Live DB if Trial DB is brand new
+    if (appMode === 'trial') {
+      try {
+        const liveRaw = localStorage.getItem(LIVE_KEY);
+        if (liveRaw) {
+          const liveObj = JSON.parse(liveRaw);
+          if (liveObj.ownerPin) window.db.ownerPin = liveObj.ownerPin;
+          if (Array.isArray(liveObj.sites) && liveObj.sites.length) window.db.sites = [...liveObj.sites];
+          if (Array.isArray(liveObj.customCrops) && liveObj.customCrops.length) window.db.customCrops = [...liveObj.customCrops];
+          if (liveObj.customVars) window.db.customVars = JSON.parse(JSON.stringify(liveObj.customVars));
+          if (liveObj.cropConfigs) window.db.cropConfigs = Object.assign({}, liveObj.cropConfigs);
+        }
+      } catch (e) {}
+    }
+
+    updateModeUI();
+    window.render();
+    window.toast(appMode === 'trial'
+      ? '🧪 Trial / Sandbox Mode ON! Yahan ki entries Live data ko kharab nahi karengi.'
+      : '🌱 Switched back to LIVE Farm Data!');
+  };
+
+  window.clearTrialSandboxData = function() {
+    if (!confirm('Kya aap saara 🧪 Trial / Sandbox data delete karna chahte hain?\n\nAapka asli Live Farm data bilkul safe rahega.')) return;
+    localStorage.removeItem(TRIAL_KEY);
+    saveToVault('', TRIAL_KEY);
+    if (appMode === 'trial') {
+      window.db = makeEmptyDB();
+      // Re-copy sites & crops from live
+      try {
+        const liveRaw = localStorage.getItem(LIVE_KEY);
+        if (liveRaw) {
+          const liveObj = JSON.parse(liveRaw);
+          if (liveObj.ownerPin) window.db.ownerPin = liveObj.ownerPin;
+          if (Array.isArray(liveObj.sites)) window.db.sites = [...liveObj.sites];
+          if (Array.isArray(liveObj.customCrops)) window.db.customCrops = [...liveObj.customCrops];
+          if (liveObj.customVars) window.db.customVars = JSON.parse(JSON.stringify(liveObj.customVars));
+        }
+      } catch (e) {}
+      persist();
+      window.render();
+    }
+    window.toast('✓ Saara Trial data saaf ho gaya hai!');
+  };
+
+  function updateModeUI() {
+    const hdr = document.querySelector('header');
+    if (hdr) {
+      hdr.style.background = appMode === 'trial'
+        ? 'linear-gradient(135deg,#92400e,#d97706)'
+        : 'linear-gradient(135deg,#134e35,#1d6f4b)';
+    }
+
+    let banner = document.getElementById('trialModeBanner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'trialModeBanner';
+      banner.style.cssText = 'background:#fef3c7;color:#92400e;padding:8px 12px;text-align:center;font-size:12px;font-weight:700;border-bottom:2px solid #f59e0b;display:flex;justify-content:space-between;align-items:center;gap:8px';
+      const mainEl = document.querySelector('main');
+      if (mainEl && mainEl.parentNode) mainEl.parentNode.insertBefore(banner, mainEl);
+    }
+
+    if (appMode === 'trial') {
+      banner.style.display = 'flex';
+      banner.innerHTML = `
+        <span>🧪 TRIAL MODE ACTIVE (Alag Sandbox)</span>
+        <div style="display:flex;gap:5px">
+          <button type="button" style="padding:4px 8px;font-size:11px;background:#fff;border-color:#d97706;color:#92400e" onclick="clearTrialSandboxData()">🗑️ Clear Trial</button>
+          <button type="button" style="padding:4px 8px;font-size:11px;background:#134e35;color:#fff;border:0" onclick="switchAppMode('live')">🌱 Live Farm</button>
+        </div>
+      `;
+    } else {
+      banner.style.display = 'none';
+    }
+
+    const modeBadge = document.getElementById('settingsModeStatus');
+    if (modeBadge) {
+      modeBadge.innerHTML = appMode === 'trial'
+        ? '<span class="badge badge-direct">🧪 Currently in TRIAL Mode (Test Entries Isolated)</span>'
+        : '<span class="badge">🌱 Currently in LIVE Farm Mode (Real Farm Data)</span>';
+    }
+  }
+
+  /* 2. LAYOUT, BOTTOM BAR & OWNER-ONLY SETTINGS SETUP */
+  function upgradeLayout() {
+    // Dashboard Top Bar: Crop Calendar + Quick Trial Mode Toggle
+    const dashHeaderActions = document.querySelector('#dashboard .card .actions');
+    if (dashHeaderActions) {
+      dashHeaderActions.innerHTML = `
+        <button type="button" class="primary" style="padding:8px 12px;font-size:12px" onclick="go('calendar')">📅 Crop Calendar</button>
+        <button type="button" style="padding:8px 11px;font-size:12px;background:#fffbeb;border-color:#f59e0b;color:#92400e" onclick="switchAppMode()">🧪 Trial / Live</button>
+      `;
+    }
+
+    // Bottom 5-button nav: Nursery, My Crops, Hydro, Labour, Stock
     const bNav = document.getElementById('bottom');
     if (bNav) {
       bNav.innerHTML = `
@@ -268,6 +384,20 @@
       `;
     }
 
+    // Add Trial Mode switcher in Side Drawer too
+    const drawerEl = document.getElementById('drawer');
+    if (drawerEl && !document.getElementById('drawerTrialBtn')) {
+      const tBtn = document.createElement('button');
+      tBtn.id = 'drawerTrialBtn';
+      tBtn.type = 'button';
+      tBtn.style.cssText = 'background:#fffbeb;border-color:#f59e0b;color:#92400e';
+      tBtn.innerHTML = '🧪 Trial / Sandbox Mode';
+      tBtn.onclick = () => { window.drawer(false); window.switchAppMode(); };
+      const settingsBtn = Array.from(drawerEl.querySelectorAll('button')).find(b => (b.getAttribute('onclick') || '').includes("'settings'"));
+      if (settingsBtn) drawerEl.insertBefore(tBtn, settingsBtn);
+      else drawerEl.appendChild(tBtn);
+    }
+
     document.querySelectorAll('#drawer button').forEach(btn => {
       if ((btn.getAttribute('onclick') || '').includes("'formulaMgr'")) {
         btn.remove();
@@ -277,6 +407,26 @@
     const settingsPanel = document.getElementById('settings');
     if (settingsPanel) {
       const anchorCard = settingsPanel.querySelectorAll('.card')[1] || null;
+
+      // Dedicated Trial / Sandbox Control Card in Settings
+      if (!document.getElementById('trialSandboxCard')) {
+        const trialCard = document.createElement('div');
+        trialCard.id = 'trialSandboxCard';
+        trialCard.className = 'card';
+        trialCard.style.borderLeft = '5px solid #f59e0b';
+        trialCard.innerHTML = `
+          <h3>🧪 Trial / Testing Sandbox Mode</h3>
+          <p class="muted">Naye features ya test entries karne ke liye <b>Trial Mode</b> on karein. Ismein ki gayi entries aapke asli <b>Live Farm</b> data se bilkul alag rahengi.</p>
+          <div id="settingsModeStatus" style="margin-bottom:10px"></div>
+          <div class="actions">
+            <button type="button" class="primary" onclick="switchAppMode('live')">🌱 Live Farm Mode</button>
+            <button type="button" style="background:#fef3c7;border-color:#f59e0b;color:#92400e" onclick="switchAppMode('trial')">🧪 Switch to Trial Mode</button>
+            <button type="button" class="danger" onclick="clearTrialSandboxData()">🗑️ Clear Trial Data Only</button>
+          </div>
+        `;
+        if (anchorCard) settingsPanel.insertBefore(trialCard, anchorCard);
+        else settingsPanel.appendChild(trialCard);
+      }
 
       // Owner-Only Card 1: Manage Farm Sites
       if (!document.getElementById('siteMgrCard')) {
@@ -364,7 +514,6 @@
       }
     }
 
-    // Add datalist to Gallery Crop input so custom crops also suggest there
     const gCropEl = document.getElementById('gCrop');
     if (gCropEl && !document.getElementById('allCropsDatalist')) {
       const dl = document.createElement('datalist');
@@ -373,7 +522,6 @@
       gCropEl.parentNode.appendChild(dl);
     }
 
-    // Convert all site inputs across the app into dynamic <select> dropdowns
     const siteFieldIds = ['nSite', 'naSite', 'fTSite', 'fHSite', 'faSite', 'hTSite', 'hHSite', 'haSite', 'lSite', 'wSite', 'dSite'];
     siteFieldIds.forEach(fid => {
       const el = document.getElementById(fid);
@@ -385,7 +533,7 @@
     });
   }
 
-  /* 2. GLOBAL SITE & CROP MANAGERS (OWNER ONLY) */
+  /* 3. GLOBAL SITE & CROP MANAGERS (OWNER ONLY) */
   window.refreshSiteDropdowns = function() {
     const sites = window.db.sites || DEFAULT_SITES;
     const optsHtml = sites.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -497,7 +645,6 @@
     const cropName = existing || rawName;
 
     if (!existing) {
-      // Insert just before 'Other' if present, else push at end
       const otherIdx = window.db.customCrops.indexOf('Other');
       if (otherIdx >= 0) window.db.customCrops.splice(otherIdx, 0, cropName);
       else window.db.customCrops.push(cropName);
@@ -536,7 +683,7 @@
     window.toast(`Crop "${target}" removed`);
   };
 
-  /* 3. NAVIGATION & LOGIN */
+  /* 4. NAVIGATION & LOGIN */
   window.drawer = function(open) {
     const d = document.getElementById('drawer');
     const s = document.getElementById('shade');
@@ -621,7 +768,7 @@
     window.toast('Owner passcode updated!');
   };
 
-  /* 4. TABS & DROPDOWNS */
+  /* 5. TABS & DROPDOWNS */
   window.updateVarieties = function(id, crop) {
     const s = document.getElementById(id);
     if (!s) return;
@@ -719,7 +866,16 @@
     document.getElementById('haNutFields')?.classList.toggle('hidden', v('haType') !== 'Nutrition Management');
   };
 
-  /* 5. NURSERY & MORTALITY */
+  window.labTypeChange = function() {
+    const sal = v('lType') === 'salaried';
+    document.getElementById('lMonthly')?.classList.toggle('hidden', !sal);
+    if (sal) {
+      const p = (window.db.labourProfiles || []).find(x => x.name.toLowerCase() === v('lName').toLowerCase());
+      if (p) document.getElementById('lMonthly').value = p.monthlyWage;
+    }
+  };
+
+  /* 6. NURSERY & MORTALITY */
   function nurseryStock(variety, ready = false) {
     let total = 0;
     (window.db.nursery || []).forEach(b => {
@@ -806,7 +962,7 @@
     window.render();
   };
 
-  /* 6. YIELD CALCULATOR & CUSTOM FORMULAS (OWNER ONLY) */
+  /* 7. YIELD CALCULATOR & CUSTOM FORMULAS */
   function calculateCropHarvest(crop, qty, unitMode) {
     const cfgs = window.db.cropConfigs || DEFAULT_CROP_FORMULAS;
     const c = cfgs[crop] || { days: 50, window: 20, yieldVal: 1.0, basis: 'per_plant' };
@@ -862,7 +1018,7 @@
     window.render();
   };
 
-  /* 7. FIELD, HYDRO, RAINING & CROP CALENDAR */
+  /* 8. FIELD, HYDRO, RAINING & CROP CALENDAR */
   window.saveFieldT = function() {
     const m = v('fTMethod') || 'nursery';
     const crop = v('fTCrop'), vr = v('fTVar');
@@ -1181,10 +1337,13 @@
     a.click();
   };
 
-  /* 8. LABOUR, STOCK, HARVEST REPORT, DISEASE & GALLERY */
+  /* 9. LABOUR, STOCK, HARVEST REPORT, DISEASE & GALLERY */
   window.saveLabour = function() {
     const name = v('lName'), type = v('lType'), date = v('lDate') || today();
     if (!name) return window.toast('Labour name required');
+    const dup = (window.db.labour || []).some(x => x.date === date && x.name.toLowerCase() === name.toLowerCase());
+    if (dup) return window.toast(`Duplicate: ${name} ka attendance ${date} ko pehle se hai`);
+
     let monthly = n('lMonthly');
     if (type === 'salaried') {
       let p = (window.db.labourProfiles || []).find(x => x.name.toLowerCase() === name.toLowerCase());
@@ -1225,11 +1384,15 @@
     window.render();
   };
 
+  function getGrossHarvest(date, variety) {
+    return (window.db.fieldHarvests || []).filter(x => x.date === date && x.variety === variety).reduce((a, x) => a + (Number(x.kg) || 0), 0) +
+           (window.db.hydroHarvests || []).filter(x => x.date === date && x.variety === variety).reduce((a, x) => a + (Number(x.kg) || 0), 0);
+  }
+
   window.saveHarvestReport = function() {
     if (window.role !== 'owner') return window.toast('Owner only');
     const date = v('hrDate') || today(), vr = v('hrVar');
-    const grossKg = (window.db.fieldHarvests || []).filter(x => x.date === date && x.variety === vr).reduce((a, x) => a + (Number(x.kg) || 0), 0) +
-                    (window.db.hydroHarvests || []).filter(x => x.date === date && x.variety === vr).reduce((a, x) => a + (Number(x.kg) || 0), 0);
+    const grossKg = getGrossHarvest(date, vr);
     const net = n('hrNet'), price = n('hrPrice');
     if (!grossKg) return window.toast('No supervisor harvest found for this date/variety');
     if (net <= 0 || net > grossKg) return window.toast('Net harvest must be >0 and <= ' + grossKg);
@@ -1355,14 +1518,14 @@
     document.getElementById('directSownModal')?.classList.add('hidden');
   };
 
-  /* 9. BACKUP, RESTORE, CSV & OWNER PERMANENT PURGE */
+  /* 10. BACKUP, RESTORE, CSV & OWNER PERMANENT PURGE */
   window.exportBackup = function() {
     try {
       const jsonStr = JSON.stringify(window.db, null, 2);
       const blob = new Blob([jsonStr], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'himalyan-hydrogreens-backup-' + today() + '.json';
+      a.download = `himalyan-hydrogreens-${appMode}-backup-` + today() + '.json';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1405,7 +1568,7 @@
     const blob = new Blob([csv], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'himalyan-hydrogreens-all-' + today() + '.csv';
+    a.download = `himalyan-hydrogreens-${appMode}-all-` + today() + '.csv';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1420,7 +1583,7 @@
     const blob = new Blob([csv], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'himalyan-hydrogreens-' + tableKey + '-' + today() + '.csv';
+    a.download = `himalyan-hydrogreens-${appMode}-` + tableKey + '-' + today() + '.csv';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1431,13 +1594,13 @@
     if (window.role !== 'owner') return window.toast('Owner only access');
     window.exportBackup();
 
-    const enteredPin = prompt('Purana trial data delete karne ke liye Owner PIN darj karein:');
+    const enteredPin = prompt(`(${appMode.toUpperCase()} MODE) Purana data delete karne ke liye Owner PIN darj karein:`);
     if (enteredPin === null) return;
     if (String(enteredPin).trim() !== String(window.db.ownerPin || '2580')) {
       return alert('Galat PIN! Data delete nahi kiya gaya.');
     }
 
-    const conf = confirm('DHYAN DEIN: Kya aap saari purani trial entries permanently delete karna chahte hain?\n\nBackup JSON file aapke device par download ho chuki hai.');
+    const conf = confirm(`DHYAN DEIN: Kya aap ${appMode.toUpperCase()} database ki saari purani entries permanently delete karna chahte hain?\n\nBackup JSON file aapke device par download ho chuki hai.`);
     if (!conf) return;
 
     const currentPin = window.db.ownerPin || '2580';
@@ -1454,7 +1617,7 @@
     window.db.cropConfigs = currentConfigs;
     persist();
 
-    if (window.cloudReady && window.cloudFs && window.cloudUser) {
+    if (appMode === 'live' && window.cloudReady && window.cloudFs && window.cloudUser) {
       try {
         const farmId = localStorage.getItem('HHG_FIREBASE_FARM_V20') || 'himalyan-hydrogreens';
         const base = window.cloudFs.collection('farms').doc(farmId).collection('tables');
@@ -1467,11 +1630,11 @@
       } catch (e) {}
     }
 
-    alert('✓ Saari purani trial entries delete ho gayi hain! Naye season ke liye database fresh ho chuka hai.');
+    alert('✓ Saari purani entries delete ho gayi hain! Naye season ke liye database fresh ho chuka hai.');
     window.render();
   };
 
-  /* 10. MASTER RENDER FUNCTION */
+  /* 11. MASTER RENDER FUNCTION */
   function populateBatchSelectors() {
     const fBatches = (window.db.fieldTransplants || []).slice().reverse();
     const hBatches = (window.db.hydroTransplants || []).slice().reverse();
@@ -1530,6 +1693,7 @@
       el.style.display = isOwner ? '' : 'none';
     });
 
+    updateModeUI();
     window.refreshSiteDropdowns();
     window.refreshCropDropdowns();
     populateBatchSelectors();
@@ -1717,6 +1881,7 @@
       const fl = [
         ...(window.db.rainEvents || []).slice().reverse().map(r => `<div class="item" style="border-left:4px solid #0284c7;background:#f0f9ff"><b>🌧️ Rain (${esc(r.site)})</b> • ${r.date}<br>${esc(r.intensity)}</div>`),
         ...(window.db.fieldTransplants || []).slice().reverse().map(x => `<div class="item" onclick="openCropCalendarForBatch('${x.id}')" style="cursor:pointer"><b>🌱 ${esc(x.crop)} (${esc(x.variety)})</b> • ${esc(x.site)} (${esc(x.field)})<br>${x.date} • Qty: <b>${x.plants}</b> <span class="badge" style="float:right">📅 Calendar</span></div>`),
+        ...(window.db.fieldHarvests || []).slice().reverse().map(x => `<div class="item"><b>⚖️ Harvest</b> • ${esc(x.site)} (${esc(x.field)}) • ${esc(x.variety)}<br>${x.date} • ${x.plants} units • <b>${x.kg || 0} kg</b></div>`),
         ...(window.db.fieldActivities || []).slice().reverse().map(x => `<div class="item"><b>⚡ ${esc(x.type)}</b> • ${esc(x.site)} (${esc(x.field)})<br>${x.date} • ${esc(x.note)}</div>`)
       ];
       fListEl.innerHTML = fl.join('') || '<span class="muted">No records yet</span>';
@@ -1731,16 +1896,91 @@
           hTrans.map(t => `<tr onclick="openCropCalendarForBatch('${t.id}')" style="cursor:pointer"><td>${esc(t.site)}</td><td><b>${esc(t.tunnel)}</b></td><td>${esc(t.variety)}</td><td>${t.date}</td><td>${t.plants}</td></tr>`).join('') + '</table></div>'
         : '<span class="muted">No hydroponic transplants yet</span>';
     }
+    const hhEl = document.getElementById('hydroHarvestTable');
+    if (hhEl) {
+      const hHarvs = (window.db.hydroHarvests || []).filter(h => (h.date || '').startsWith(month())).reverse();
+      hhEl.innerHTML = hHarvs.length
+        ? '<div class="table-container"><table class="table"><tr><th>Date</th><th>Site</th><th>Tunnel</th><th>Variety</th><th>Kg</th></tr>' +
+          hHarvs.map(h => `<tr><td>${h.date}</td><td>${esc(h.site)}</td><td><b>${esc(h.tunnel)}</b></td><td>${esc(h.variety)}</td><td><b>${h.kg || 0} kg</b></td></tr>`).join('') + '</table></div>'
+        : '<span class="muted">No harvest records this month</span>';
+    }
     const hListEl = document.getElementById('hydroList');
     if (hListEl) hListEl.innerHTML = (window.db.hydroActivities || []).slice().reverse().map(x => `<div class="item"><b>⚡ ${esc(x.type)}</b> • ${esc(x.site)} (${esc(x.section)})<br>${x.date} • ${esc(x.note)}</div>`).join('') || '<span class="muted">No hydro activities</span>';
 
-    // Labour, Stock, Water, Disease & Gallery Lists
+    // Labour Attendance, Payments & Summary Ledger
     const lListEl = document.getElementById('labourList');
     if (lListEl) lListEl.innerHTML = (window.db.labour || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.name)}</b> • ${esc(x.site)} • ${x.date}<br>${x.type === 'salaried' ? 'Monthly ₹' + x.monthlyWage : 'Daily ₹' + x.wage} • Adv ₹${x.advance || 0}</div>`).join('') || '<span class="muted">No attendance</span>';
 
+    const lPayEl = document.getElementById('labourPayList');
+    if (lPayEl) lPayEl.innerHTML = (window.db.labourPayments || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.name)}</b> • ₹${x.amount} (${esc(x.type)})<br>${x.date}</div>`).join('') || '<span class="muted">No payments</span>';
+
+    const lSummEl = document.getElementById('labourSummary');
+    if (lSummEl) {
+      const lm = {};
+      (window.db.labour || []).forEach(x => {
+        const k = (x.name || '').toLowerCase();
+        if (!lm[k]) lm[k] = { name: x.name, days: 0, paidAdv: 0, paymentsTotal: 0, type: x.type, wage: x.wage, monthly: x.monthlyWage || 0 };
+        lm[k].days++;
+        lm[k].paidAdv += Number(x.advance) || 0;
+        lm[k].wage = x.wage;
+        lm[k].monthly = x.monthlyWage || lm[k].monthly;
+      });
+      (window.db.labourPayments || []).forEach(p => {
+        const k = (p.name || '').toLowerCase();
+        if (!lm[k]) lm[k] = { name: p.name, days: 0, paidAdv: 0, paymentsTotal: 0, type: 'daily', wage: 0, monthly: 0 };
+        lm[k].paymentsTotal += Number(p.amount) || 0;
+      });
+      lSummEl.innerHTML = '<div class="table-container"><table class="table"><tr><th>Labour</th><th>Days</th><th>Payable</th><th>Paid/Adv</th><th>Balance</th></tr>' +
+        Object.values(lm).map(x => {
+          const payable = x.type === 'salaried' ? x.monthly : x.days * x.wage;
+          const ded = x.paidAdv + x.paymentsTotal;
+          return `<tr><td>${esc(x.name)}</td><td>${x.days}</td><td>₹${payable.toFixed(0)}</td><td>₹${ded.toFixed(0)}</td><td><b>₹${(payable - ded).toFixed(0)}</b></td></tr>`;
+        }).join('') + '</table></div>';
+    }
+
+    // Stock Summary & List
+    const sSummEl = document.getElementById('stockSummary');
+    if (sSummEl) {
+      const sm = {};
+      (window.db.stock || []).forEach(x => {
+        if (!sm[x.item]) sm[x.item] = { unit: x.unit, bal: 0, val: 0 };
+        if (x.type === 'IN') { sm[x.item].bal += x.qty; sm[x.item].val += x.qty * x.rate; }
+        else { sm[x.item].bal -= x.qty; sm[x.item].val -= x.qty * x.rate; }
+      });
+      sSummEl.innerHTML = '<div class="table-container"><table class="table"><tr><th>Item</th><th>Balance</th><th>Asset Value</th></tr>' +
+        Object.entries(sm).map(([k, x]) => `<tr><td>${esc(k)}</td><td>${x.bal.toFixed(2)} ${esc(x.unit)}</td><td>₹${Math.max(0, x.val).toFixed(2)}</td></tr>`).join('') + '</table></div>';
+    }
     const sListEl2 = document.getElementById('stockList');
     if (sListEl2) sListEl2.innerHTML = (window.db.stock || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.item)}</b> • ${x.type} ${x.qty} ${esc(x.unit)}<br>${x.date}</div>`).join('') || '<span class="muted">No stock</span>';
 
+    // Harvest Report & Finance Summary (Owner)
+    const gRowEl = document.getElementById('grossRows');
+    if (gRowEl) {
+      const selDate = v('hrDate') || today();
+      gRowEl.innerHTML = crops.flatMap(c => varsMap[c] || []).map(vr => {
+        const g = getGrossHarvest(selDate, vr);
+        return g ? `<div class="item"><b>${esc(vr)}</b> • Gross ${g.toFixed(2)} kg</div>` : '';
+      }).join('') || '<span class="muted">No supervisor harvest for selected date</span>';
+    }
+    const hRepEl = document.getElementById('harvestList');
+    if (hRepEl) hRepEl.innerHTML = (window.db.harvestReports || []).slice().reverse().map(x => `<div class="item"><b>${x.date} • ${esc(x.variety)}</b><br>Gross ${x.gross} kg • Net ${x.net} kg • ₹${x.value} • ${x.status}</div>`).join('') || '<span class="muted">No owner harvest reports</span>';
+
+    const rSummEl = document.getElementById('runningSummary');
+    const plSummEl = document.getElementById('plSummary');
+    if (rSummEl && plSummEl) {
+      const m = month(), rows = [];
+      (window.db.stock || []).filter(x => x.type === 'OUT' && x.running && (x.date || '').startsWith(m)).forEach(x => rows.push({ date: x.date, head: x.category, item: x.item, amount: x.qty * x.rate }));
+      (window.db.finance || []).filter(x => x.type === 'Expense' && (x.date || '').startsWith(m)).forEach(x => rows.push({ date: x.date, head: x.category, item: x.note, amount: x.amount }));
+      (window.db.labour || []).filter(x => (x.date || '').startsWith(m) && x.type === 'daily').forEach(x => rows.push({ date: x.date, head: 'Labour', item: x.name, amount: x.wage }));
+      const totalRun = rows.reduce((a, x) => a + (Number(x.amount) || 0), 0);
+      const sales = (window.db.harvestReports || []).filter(x => (x.date || '').startsWith(m)).reduce((a, x) => a + (Number(x.value) || 0), 0);
+      rSummEl.innerHTML = `<b>Monthly Running Expenses: ₹${totalRun.toFixed(2)}</b>`;
+      plSummEl.innerHTML = `<b>Sales: ₹${sales.toFixed(2)}</b> | Expenses: ₹${totalRun.toFixed(2)}<br><strong>Net P&L: ₹${(sales - totalRun).toFixed(2)}</strong>`;
+    }
+    const fListEl2 = document.getElementById('financeList');
+    if (fListEl2) fListEl2.innerHTML = (window.db.finance || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.type)} • ${esc(x.category)}</b> • ₹${x.amount}<br>${x.date} • ${esc(x.note)}</div>`).join('') || '<span class="muted">No finance entries</span>';
+
+    // Water, Disease & Gallery Lists
     const wListEl = document.getElementById('waterList');
     if (wListEl) wListEl.innerHTML = (window.db.water || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.site)}</b> • ${x.litres} L<br>${x.date} • ${esc(x.note)}</div>`).join('') || '<span class="muted">No water entries</span>';
 
@@ -1762,10 +2002,10 @@
     if (gallListEl) gallListEl.innerHTML = (window.db.gallery || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.crop)}</b> • ${x.date}<br><img src="${x.image}" style="max-width:100%;border-radius:10px;margin-top:5px"><br>${esc(x.note || '')}</div>`).join('') || '<span class="muted">No photos</span>';
   };
 
-  /* 11. INITIALIZATION */
+  /* 12. INITIALIZATION */
   async function bootApp() {
     upgradeLayout();
-    const vaultData = await loadFromVault();
+    const vaultData = await loadFromVault(activeStorageKey());
     if (vaultData) {
       try {
         window.db = Object.assign(makeEmptyDB(), JSON.parse(vaultData));
@@ -1787,6 +2027,7 @@
       if (!inp.value) inp.value = today();
     });
 
+    updateModeUI();
     window.refreshSiteDropdowns();
     window.refreshCropDropdowns();
     window.loadCropConfigToForm();
