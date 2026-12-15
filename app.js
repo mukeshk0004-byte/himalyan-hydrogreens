@@ -3,6 +3,9 @@
 (function() {
   const KEY = 'HHG_V19_DB';
   const ROLEKEY = 'HHG_V19_ROLE';
+  const IDB_NAME = 'HHG_PERMANENT_VAULT';
+  const IDB_STORE = 'farm_state';
+
   const CROPS = [
     'Garlic (Lahsun)', 'Garden Peas (Matar)', 'Wild Rocket', 'Coltivata (Arugula)',
     'Cherry Tomato', 'Tomato', 'Colour Capsicum (Red)', 'Colour Capsicum (Yellow)',
@@ -10,6 +13,7 @@
     'Kale', 'Broccoli', 'Cauliflower', 'Pole Beans', 'Radish (Mooli)',
     'Carrot (Gajar)', 'Cucumber', 'Other'
   ];
+
   const VARS = {
     'Garlic (Lahsun)': ['Desi Hill Garlic', 'G-282', 'Yamuna Safed', 'Local Variety'],
     'Garden Peas (Matar)': ['GS-10', 'Early Pea', 'Azad Pea', 'Local Hill'],
@@ -32,6 +36,7 @@
     'Cucumber': ['English Cucumber', 'Parthenocarpic', 'Local'],
     'Other': ['General']
   };
+
   const DEFAULT_CROP_FORMULAS = {
     'Wild Rocket': { days: 35, window: 60, yieldVal: 1.5, basis: 'per_gm' },
     'Coltivata (Arugula)': { days: 35, window: 60, yieldVal: 1.5, basis: 'per_gm' },
@@ -45,14 +50,51 @@
     'Pole Beans': { days: 65, window: 30, yieldVal: 500.0, basis: 'per_kg' },
     'Radish (Mooli)': { days: 45, window: 15, yieldVal: 35.0, basis: 'per_kg' }
   };
+
+  const DEFAULT_SITES = ['Site 1', 'Site 2', 'Site 3', 'Site 4', 'Site 5'];
   const TUNNELS = Array.from({ length: 15 }, (_, i) => 'Tunnel ' + (i + 1));
   const FERT_LIST = ['19:19:19', '13:00:45', '12:61:00', '00:52:34', '00:00:50', '12:32:16', '20:20:20', '16:16:16', 'Calcium nitrate', 'Magnesium Sulphate', 'Boron', 'Humic Acid', 'Sagarika Seaweed', 'Urea', 'Nano Urea', 'DAP', 'Bio fertilizer', 'Other'];
   const TABLES = ['nursery', 'nurseryMortality', 'nurseryActivities', 'fieldTransplants', 'fieldHarvests', 'fieldActivities', 'hydroTransplants', 'hydroHarvests', 'hydroActivities', 'rainEvents', 'labour', 'labourProfiles', 'labourPayments', 'stock', 'water', 'harvestReports', 'finance', 'disease', 'gallery'];
 
   function makeEmptyDB() {
-    const base = { version: 26, ownerPin: '2580', cropConfigs: Object.assign({}, DEFAULT_CROP_FORMULAS) };
+    const base = {
+      version: 27,
+      ownerPin: '2580',
+      sites: [...DEFAULT_SITES],
+      cropConfigs: Object.assign({}, DEFAULT_CROP_FORMULAS)
+    };
     TABLES.forEach(t => base[t] = []);
     return base;
+  }
+
+  function openVault() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject('No IDB');
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveToVault(str) {
+    try {
+      const idb = await openVault();
+      const tx = idb.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(str, KEY);
+    } catch (e) {}
+  }
+
+  async function loadFromVault() {
+    try {
+      const idb = await openVault();
+      return await new Promise(res => {
+        const tx = idb.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(KEY);
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => res(null);
+      });
+    } catch (e) { return null; }
   }
 
   if (typeof window.db === 'undefined' || !window.db) {
@@ -63,6 +105,8 @@
       window.db = makeEmptyDB();
     }
   }
+  if (!Array.isArray(window.db.sites) || !window.db.sites.length) window.db.sites = [...DEFAULT_SITES];
+  if (!window.db.cropConfigs) window.db.cropConfigs = Object.assign({}, DEFAULT_CROP_FORMULAS);
   TABLES.forEach(t => { if (!Array.isArray(window.db[t])) window.db[t] = []; });
 
   window.role = window.role || localStorage.getItem(ROLEKEY) || sessionStorage.getItem(ROLEKEY) || '';
@@ -81,15 +125,21 @@
     t.textContent = msg;
     t.style.display = 'block';
     clearTimeout(window._toastT);
-    window._toastT = setTimeout(() => t.style.display = 'none', 2500);
+    window._toastT = setTimeout(() => t.style.display = 'none', 2600);
   };
 
-  function saveDB() {
+  function persist() {
     try {
-      localStorage.setItem(KEY, JSON.stringify(window.db));
-    } catch (e) {}
-    if (typeof window.cloudSyncNow === 'function' && window.cloudReady) {
-      window.cloudSyncNow();
+      const str = JSON.stringify(window.db);
+      saveToVault(str);
+      localStorage.setItem(KEY, str);
+      if (typeof window.cloudSyncNow === 'function' && window.cloudReady) {
+        window.cloudSyncNow();
+      }
+      return true;
+    } catch (e) {
+      window.toast('Storage full! Purani photos delete karein.');
+      return false;
     }
   }
 
@@ -99,10 +149,135 @@
     obj.createdAt = Date.now();
     obj.updatedAt = Date.now();
     window.db[table].push(obj);
-    saveDB();
+    if (!persist()) {
+      window.db[table].pop();
+      return false;
+    }
     return true;
   }
 
+  function updateRow(table, obj) {
+    const idx = (window.db[table] || []).findIndex(x => String(x.id) === String(obj.id));
+    if (idx < 0) return false;
+    obj.updatedAt = Date.now();
+    window.db[table][idx] = obj;
+    return persist();
+  }
+
+  /* 1. LAYOUT & NAVIGATION UPDATES */
+  function upgradeLayout() {
+    // Remove Log Raining from Dashboard top bar, keep Crop Calendar
+    const dashHeaderActions = document.querySelector('#dashboard .card .actions');
+    if (dashHeaderActions) {
+      dashHeaderActions.innerHTML = `<button type="button" class="primary" style="padding:8px 13px;font-size:12.5px" onclick="go('calendar')">📅 Crop Calendar</button>`;
+    }
+
+    // Update Bottom 5-button nav: Nursery, My Crops, Hydro, Labour, Stock
+    const bNav = document.getElementById('bottom');
+    if (bNav) {
+      bNav.innerHTML = `
+        <button type="button" onclick="go('nursery')">🌱<span>Nursery</span></button>
+        <button type="button" onclick="go('field')">🌾<span>My Crops</span></button>
+        <button type="button" onclick="go('hydro')">💧<span>Hydro</span></button>
+        <button type="button" onclick="go('labour')">👷<span>Labour</span></button>
+        <button type="button" onclick="go('stock')">📦<span>Stock</span></button>
+      `;
+    }
+
+    // Add "Manage Farm Sites" card inside Settings panel
+    const settingsPanel = document.getElementById('settings');
+    if (settingsPanel && !document.getElementById('siteMgrCard')) {
+      const siteCard = document.createElement('div');
+      siteCard.id = 'siteMgrCard';
+      siteCard.className = 'card';
+      siteCard.innerHTML = `
+        <h3>📍 Manage Farm Sites</h3>
+        <p class="muted">Yahan jo bhi sites add karenge, woh poore app mein har jagah dropdown menu mein dikhengi.</p>
+        <div class="row" style="margin-bottom:8px">
+          <input id="newSiteInput" placeholder="New Site Name (e.g. Site 6 / Polyhouse 1)">
+          <button type="button" class="primary" onclick="addNewSite()">+ Add Site</button>
+        </div>
+        <div id="siteTagsList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      `;
+      const children = settingsPanel.querySelectorAll('.card');
+      if (children.length >= 1) {
+        settingsPanel.insertBefore(siteCard, children[1]);
+      } else {
+        settingsPanel.appendChild(siteCard);
+      }
+    }
+
+    // Convert all site text inputs across the app into dynamic <select> dropdowns
+    const siteFieldIds = ['nSite', 'naSite', 'fTSite', 'fHSite', 'faSite', 'hTSite', 'hHSite', 'haSite', 'lSite', 'wSite', 'dSite'];
+    siteFieldIds.forEach(fid => {
+      const el = document.getElementById(fid);
+      if (el && el.tagName === 'INPUT') {
+        const sel = document.createElement('select');
+        sel.id = fid;
+        el.parentNode.replaceChild(sel, el);
+      }
+    });
+  }
+
+  /* 2. GLOBAL SITE MANAGER FUNCTIONS */
+  window.refreshSiteDropdowns = function() {
+    const sites = window.db.sites || DEFAULT_SITES;
+    const optsHtml = sites.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+
+    const siteFieldIds = ['nSite', 'naSite', 'fTSite', 'fHSite', 'faSite', 'hTSite', 'hHSite', 'haSite', 'lSite', 'wSite', 'dSite'];
+    siteFieldIds.forEach(fid => {
+      const el = document.getElementById(fid);
+      if (el && el.tagName === 'SELECT') {
+        const prev = el.value;
+        el.innerHTML = optsHtml;
+        if (prev && sites.includes(prev)) el.value = prev;
+      }
+    });
+
+    const rainSel = document.getElementById('rainSite');
+    if (rainSel) {
+      const prev = rainSel.value;
+      rainSel.innerHTML = `<option value="ALL">All Farm Sites (Pura Farm)</option>` +
+        sites.map(s => `<option value="${esc(s)}">${esc(s)} Only</option>`).join('');
+      if (prev) rainSel.value = prev;
+    }
+
+    const tagsBox = document.getElementById('siteTagsList');
+    if (tagsBox) {
+      tagsBox.innerHTML = sites.map((s, idx) => `
+        <span class="badge" style="padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:6px">
+          📍 ${esc(s)}
+          ${sites.length > 1 ? `<b style="color:#b91c1c;cursor:pointer" onclick="removeSite(${idx})">✕</b>` : ''}
+        </span>
+      `).join('');
+    }
+  };
+
+  window.addNewSite = function() {
+    const name = v('newSiteInput');
+    if (!name) return window.toast('Site ka naam likhein');
+    if (!window.db.sites) window.db.sites = [...DEFAULT_SITES];
+    if (window.db.sites.some(s => s.toLowerCase() === name.toLowerCase())) {
+      return window.toast('Yeh site pehle se list mein hai');
+    }
+    window.db.sites.push(name);
+    persist();
+    document.getElementById('newSiteInput').value = '';
+    window.refreshSiteDropdowns();
+    window.toast(`Site "${name}" added!`);
+  };
+
+  window.removeSite = function(idx) {
+    if (!window.db.sites || window.db.sites.length <= 1) return;
+    const removed = window.db.sites[idx];
+    if (!confirm(`Kya aap "${removed}" ko site list se hatana chahte hain?`)) return;
+    window.db.sites.splice(idx, 1);
+    persist();
+    window.refreshSiteDropdowns();
+    window.toast(`Site "${removed}" removed`);
+  };
+
+  /* 3. NAVIGATION & LOGIN */
   window.drawer = function(open) {
     const d = document.getElementById('drawer');
     const s = document.getElementById('shade');
@@ -117,7 +292,7 @@
       return;
     }
     if (!window.role) {
-      window.role = localStorage.getItem(ROLEKEY) || 'supervisor';
+      window.role = localStorage.getItem(ROLEKEY) || sessionStorage.getItem(ROLEKEY) || 'supervisor';
     }
     if ((targetId === 'finance' || targetId === 'formulaMgr') && window.role !== 'owner') {
       window.toast('Owner only access');
@@ -177,6 +352,17 @@
     currentPanel = 'login';
   };
 
+  window.updateOwnerPin = function() {
+    if (window.role !== 'owner') return window.toast('Owner only');
+    const np = v('setNewPin');
+    if (!np || np.length < 4) return window.toast('Passcode must be at least 4 digits');
+    window.db.ownerPin = np;
+    persist();
+    document.getElementById('setNewPin').value = '';
+    window.toast('Owner passcode updated!');
+  };
+
+  /* 4. TABS & DROPDOWNS */
   window.updateVarieties = function(id, crop) {
     const s = document.getElementById(id);
     if (!s) return;
@@ -253,71 +439,56 @@
     if (sDiv) sDiv.classList.toggle('hidden', isDirect);
   };
 
+  window.autoDetectUnit = function(prefix) {
+    const crop = v(prefix + 'Crop');
+    if (v(prefix + 'Method') !== 'direct') return;
+    const modeSel = document.getElementById(prefix + 'UnitMode');
+    if (!modeSel) return;
+    if (crop === 'Wild Rocket' || crop === 'Coltivata (Arugula)') modeSel.value = 'weight_gm';
+    else if (['Garlic (Lahsun)', 'Garden Peas (Matar)', 'Coriander (Dhaniya)', 'Pole Beans'].includes(crop)) modeSel.value = 'weight_kg';
+  };
+
+  window.unitModeChange = function() {};
+
   window.fieldActivityTypeChange = function() {
     const t = v('faType');
-    const f1 = document.getElementById('faFertFields');
-    const f2 = document.getElementById('faIrrFields');
-    const f3 = document.getElementById('faPestFields');
-    const f4 = document.getElementById('faOtherFields');
-    if (f1) f1.classList.toggle('hidden', t !== 'Fertigation');
-    if (f2) f2.classList.toggle('hidden', t !== 'Irrigation');
-    if (f3) f3.classList.toggle('hidden', t !== 'Pest Activity');
-    if (f4) f4.classList.toggle('hidden', ['Fertigation', 'Irrigation', 'Pest Activity'].includes(t));
+    document.getElementById('faFertFields')?.classList.toggle('hidden', t !== 'Fertigation');
+    document.getElementById('faIrrFields')?.classList.toggle('hidden', t !== 'Irrigation');
+    document.getElementById('faPestFields')?.classList.toggle('hidden', t !== 'Pest Activity');
+    document.getElementById('faOtherFields')?.classList.toggle('hidden', ['Fertigation', 'Irrigation', 'Pest Activity'].includes(t));
   };
 
   window.hydroActivityTypeChange = function() {
-    const el = document.getElementById('haNutFields');
-    if (el) el.classList.toggle('hidden', v('haType') !== 'Nutrition Management');
+    document.getElementById('haNutFields')?.classList.toggle('hidden', v('haType') !== 'Nutrition Management');
   };
 
-  window.openRainModal = function() {
-    const d = document.getElementById('rainDate');
-    if (d) d.value = today();
-    const m = document.getElementById('rainModal');
-    if (m) m.classList.remove('hidden');
-  };
+  /* 5. NURSERY & MORTALITY */
+  function nurseryStock(variety, ready = false) {
+    let total = 0;
+    (window.db.nursery || []).forEach(b => {
+      if (b.variety !== variety) return;
+      const m = (window.db.nurseryMortality || []).find(x => String(x.seedlingId) === String(b.id));
+      if (!m) return;
+      const age = Math.floor((new Date(today()) - new Date(b.date)) / 86400000);
+      if (ready && age < 30) return;
+      const used = (window.db.fieldTransplants || []).filter(x => String(x.nurseryBatchId) === String(b.id)).reduce((a, x) => a + (Number(x.plants) || 0), 0) +
+                   (window.db.hydroTransplants || []).filter(x => String(x.nurseryBatchId) === String(b.id)).reduce((a, x) => a + (Number(x.plants) || 0), 0);
+      total += Math.max(0, m.healthy - used);
+    });
+    return total;
+  }
 
-  window.closeRainModal = function() {
-    const m = document.getElementById('rainModal');
-    if (m) m.classList.add('hidden');
-  };
-
-  window.saveRainEvent = function() {
-    const rDate = v('rainDate') || today();
-    const rSite = v('rainSite') || 'ALL';
-    const rInt = v('rainIntensity') || 'Moderate Rain';
-    const rDur = v('rainDuration') || '';
-    addRow('rainEvents', { date: rDate, site: rSite, intensity: rInt, notes: rDur });
-    window.closeRainModal();
-    window.toast('🌧️ Rain logged for Open Field crops!');
-    window.render();
-  };
-
-  window.openDirectSownModal = function() {
-    const m = document.getElementById('directSownModal');
-    const c = document.getElementById('directSownModalContent');
-    const list = [...(window.db.fieldTransplants || []), ...(window.db.hydroTransplants || [])].filter(x => x.method === 'direct').reverse();
-    if (c) {
-      c.innerHTML = list.length
-        ? '<table class="table"><tr><th>Date</th><th>Site</th><th>Crop</th><th>Qty</th></tr>' +
-          list.map(b => `<tr><td>${b.date}</td><td>${esc(b.site || 'Site 1')}</td><td>${esc(b.crop)} (${esc(b.variety)})</td><td>${b.plants}</td></tr>`).join('') +
-          '</table>'
-        : '<p class="muted">No direct sown crops logged yet.</p>';
+  function findBatch(vr, qty) {
+    for (const b of (window.db.nursery || [])) {
+      if (b.variety !== vr) continue;
+      const m = (window.db.nurseryMortality || []).find(x => String(x.seedlingId) === String(b.id));
+      if (!m || Math.floor((new Date(today()) - new Date(b.date)) / 86400000) < 30) continue;
+      const used = (window.db.fieldTransplants || []).filter(x => String(x.nurseryBatchId) === String(b.id)).reduce((a, x) => a + (Number(x.plants) || 0), 0) +
+                   (window.db.hydroTransplants || []).filter(x => String(x.nurseryBatchId) === String(b.id)).reduce((a, x) => a + (Number(x.plants) || 0), 0);
+      if (m.healthy - used >= qty) return b;
     }
-    if (m) m.classList.remove('hidden');
-  };
-
-  window.closeDirectSownModal = function() {
-    const m = document.getElementById('directSownModal');
-    if (m) m.classList.add('hidden');
-  };
-
-  window.saveObj = function(table, obj, msg) {
-    if (!obj.date) obj.date = today();
-    addRow(table, obj);
-    window.toast(msg || 'Saved');
-    window.render();
-  };
+    return null;
+  }
 
   window.saveSeed = function() {
     const qty = n('nQty');
@@ -327,60 +498,191 @@
       crop: v('nCrop') || 'Lettuce',
       variety: v('nVar') || 'General',
       brand: v('nBrand'),
-      site: v('nSite') || 'General',
+      site: v('nSite') || (window.db.sites[0] || 'Site 1'),
       qty: qty,
       locked: false
     });
     document.getElementById('nQty').value = '';
-    window.toast('Seedling saved!');
+    document.getElementById('nBrand').value = '';
+    window.toast('Seedling saved! Pending for Mortality update.');
     window.render();
   };
 
+  window.openMortalityForm = function(sid) {
+    const b = (window.db.nursery || []).find(x => String(x.id) === String(sid));
+    if (!b) return window.toast('Batch not found');
+    document.getElementById('mSeedId').value = String(b.id);
+    document.getElementById('mBatchInfo').value = `${b.crop} - ${b.variety} (${b.date}) | ${b.site || 'Site 1'}`;
+    document.getElementById('mSeedQty').value = 'Seedlings Sown: ' + b.qty;
+    document.getElementById('mDate').value = today();
+    document.getElementById('mMort').value = '';
+    document.getElementById('mHealthy').value = 'Healthy Plants: ' + b.qty;
+    document.getElementById('mMort').oninput = () => {
+      document.getElementById('mHealthy').value = 'Healthy Plants: ' + Math.max(0, b.qty - n('mMort'));
+    };
+    const mf = document.getElementById('mortForm');
+    mf.classList.remove('hidden');
+    mf.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  window.cancelMortForm = function() {
+    document.getElementById('mortForm')?.classList.add('hidden');
+  };
+
+  window.saveMortality = function() {
+    const sid = String(v('mSeedId'));
+    const b = (window.db.nursery || []).find(x => String(x.id) === sid);
+    if (!b) return window.toast('Select batch');
+    const mortality = n('mMort');
+    if (mortality < 0 || mortality > b.qty) return window.toast('Mortality must be between 0 and ' + b.qty);
+    addRow('nurseryMortality', {
+      seedlingId: sid,
+      date: v('mDate') || today(),
+      mortality: mortality,
+      healthy: b.qty - mortality,
+      reason: v('mReason')
+    });
+    b.locked = true;
+    updateRow('nursery', b);
+    window.cancelMortForm();
+    window.toast('Mortality saved & batch locked!');
+    window.render();
+  };
+
+  /* 6. YIELD CALCULATOR & CUSTOM FORMULAS */
+  function calculateCropHarvest(crop, qty, unitMode) {
+    const cfgs = window.db.cropConfigs || DEFAULT_CROP_FORMULAS;
+    const c = cfgs[crop] || { days: 50, window: 20, yieldVal: 1.0, basis: 'per_plant' };
+    let estKg = 0;
+    const maturityDays = c.days || 50;
+    const harvestWindow = c.window || 20;
+    let weeklyRate = 0;
+
+    if (crop.includes('Wild Rocket') || crop.includes('Coltivata')) {
+      if (unitMode === 'bunch') estKg = qty * 0.075;
+      else if (unitMode === 'weight_gm') estKg = qty * (c.yieldVal || 1.5);
+      else if (unitMode === 'weight_kg') estKg = (qty * 1000) * (c.yieldVal || 1.5);
+      else estKg = (qty / 10) * 0.075;
+    } else if (c.basis === 'per_kg') {
+      if (unitMode === 'weight_kg') estKg = qty * c.yieldVal;
+      else if (unitMode === 'weight_gm') estKg = (qty / 1000) * c.yieldVal;
+      else estKg = (qty / 100) * (c.yieldVal / 10);
+    } else if (c.basis === 'per_gm') {
+      if (unitMode === 'weight_gm') estKg = qty * c.yieldVal;
+      else if (unitMode === 'weight_kg') estKg = (qty * 1000) * c.yieldVal;
+      else estKg = qty * 0.075;
+    } else {
+      estKg = qty * c.yieldVal;
+      const weeks = Math.max(1, Math.round(harvestWindow / 7));
+      weeklyRate = estKg / weeks;
+    }
+    return { estKg, maturityDays, harvestWindow, weeklyRate };
+  }
+
+  window.loadCropConfigToForm = function() {
+    const crop = v('cfgCropSelect') || CROPS[0];
+    const cfgs = window.db.cropConfigs || DEFAULT_CROP_FORMULAS;
+    const c = cfgs[crop] || { days: 50, window: 20, yieldVal: 1.0, basis: 'per_plant' };
+    if (document.getElementById('cfgDays')) document.getElementById('cfgDays').value = c.days;
+    if (document.getElementById('cfgWindow')) document.getElementById('cfgWindow').value = c.window;
+    if (document.getElementById('cfgYield')) document.getElementById('cfgYield').value = c.yieldVal;
+    if (document.getElementById('cfgBasis')) document.getElementById('cfgBasis').value = c.basis;
+  };
+
+  window.saveCropConfig = function() {
+    if (window.role !== 'owner') return window.toast('Owner only access');
+    const crop = v('cfgCropSelect');
+    if (!crop) return window.toast('Select a crop');
+    if (!window.db.cropConfigs) window.db.cropConfigs = Object.assign({}, DEFAULT_CROP_FORMULAS);
+    window.db.cropConfigs[crop] = {
+      days: n('cfgDays') || 50,
+      window: n('cfgWindow') || 20,
+      yieldVal: Number(document.getElementById('cfgYield').value) || 1.0,
+      basis: v('cfgBasis')
+    };
+    persist();
+    window.toast(`Formula for "${crop}" updated!`);
+    window.render();
+  };
+
+  /* 7. FIELD, HYDRO, RAINING & CROP CALENDAR */
   window.saveFieldT = function() {
     const m = v('fTMethod') || 'nursery';
+    const crop = v('fTCrop'), vr = v('fTVar');
     const q = m === 'direct' ? n('fTQty') : n('fTStandardQty');
     if (!q || q <= 0) return window.toast('Valid quantity required');
+    let bId = 'DIRECT';
+    if (m === 'nursery') {
+      const ready = nurseryStock(vr, true);
+      if (q > ready) return window.toast('Ready nursery stock: ' + ready);
+      const b = findBatch(vr, q);
+      if (!b) return window.toast('No ready nursery batch found (30+ days)');
+      bId = String(b.id);
+    } else if (m === 'purchased') bId = 'PURCHASED';
+
     addRow('fieldTransplants', {
       date: v('fTDate') || today(),
-      site: v('fTSite') || 'Site 1',
+      site: v('fTSite') || (window.db.sites[0] || 'Site 1'),
       field: v('fTField') || 'Field 1',
-      crop: v('fTCrop'),
-      variety: v('fTVar'),
+      crop: crop,
+      variety: vr,
       plants: q,
       unitMode: m === 'direct' ? (v('fTUnitMode') || 'weight_kg') : 'count',
       method: m,
-      vendor: v('fTVendor')
+      vendor: v('fTVendor'),
+      nurseryBatchId: bId
     });
-    window.toast('Open field entry saved!');
+    document.getElementById('fTQty').value = '';
+    document.getElementById('fTStandardQty').value = '';
+    window.toast(m === 'direct' ? 'Direct seeding saved!' : 'Field transplant saved!');
     window.render();
   };
 
   window.saveFieldH = function() {
     const q = n('fHQty');
-    if (!q) return window.toast('Harvest units required');
+    if (!q) return window.toast('Harvested units required');
     addRow('fieldHarvests', {
       batchId: v('fHBatch'),
       date: v('fHDate') || today(),
-      site: v('fHSite') || 'Site 1',
+      site: v('fHSite') || (window.db.sites[0] || 'Site 1'),
       field: v('fHField'),
       crop: v('fHCrop'),
       variety: v('fHVar'),
       plants: q,
       kg: n('fHKg')
     });
-    window.toast('Harvest saved!');
+    window.toast('Open field harvest saved!');
     window.render();
   };
 
   window.saveFieldActivityNew = function() {
     const t = v('faType');
-    let note = v('faOtherNote') || v('faFertDetails') || v('faPestDetails') || '';
-    if (t === 'Irrigation') note = `${v('faIrrMethod')}: ${n('faIrrTime')} min`;
+    const batchId = v('faBatch');
+    let linkedCrop = '';
+    if (batchId) {
+      const b = (window.db.fieldTransplants || []).find(x => String(x.id) === String(batchId));
+      if (b) linkedCrop = `${b.crop} (${b.variety})`;
+    }
+    let note = '';
+    if (t === 'Fertigation') {
+      const ferts = [v('faFert1'), v('faFert2'), v('faFert3')].filter(Boolean).join(', ');
+      note = `Fert: ${ferts} | Time: ${n('faFertTime')}m | ${v('faFertDetails')}`;
+    } else if (t === 'Irrigation') {
+      note = `${v('faIrrMethod')}: ${n('faIrrTime')}m${n('faIrrWater') ? `, Water: ${n('faIrrWater')}L` : ''}`;
+    } else if (t === 'Pest Activity') {
+      const prods = [[v('faPestP1'), v('faPestD1')], [v('faPestP2'), v('faPestD2')], [v('faPestP3'), v('faPestD3')], [v('faPestP4'), v('faPestD4')]]
+        .filter(x => x[0]).map(x => `${x[0]}(${x[1]})`).join(', ');
+      note = `${v('faPestCategory')} | ${prods} | ${v('faPestDetails')}`;
+    } else {
+      note = `${n('faLabourCount') ? `Labour: ${n('faLabourCount')} | ` : ''}${v('faOtherNote')}`;
+    }
+
     addRow('fieldActivities', {
-      batchId: v('faBatch'),
+      batchId: batchId,
+      linkedCrop: linkedCrop,
       date: v('faDate') || today(),
-      site: v('faSite') || 'Site 1',
-      field: v('faField'),
+      site: v('faSite') || (window.db.sites[0] || 'Site 1'),
+      field: v('faField') || 'Field',
       type: t,
       note: note
     });
@@ -390,112 +692,713 @@
 
   window.saveHydroT = function() {
     const m = v('hTMethod') || 'nursery';
+    const crop = v('hTCrop'), vr = v('hTVar');
     const q = m === 'direct' ? n('hTQty') : n('hTStandardQty');
     if (!q || q <= 0) return window.toast('Valid quantity required');
+    let bId = 'DIRECT';
+    if (m === 'nursery') {
+      const ready = nurseryStock(vr, true);
+      if (q > ready) return window.toast('Ready nursery stock: ' + ready);
+      const b = findBatch(vr, q);
+      if (!b) return window.toast('No ready nursery batch found');
+      bId = String(b.id);
+    } else if (m === 'purchased') bId = 'PURCHASED';
+
     addRow('hydroTransplants', {
       date: v('hTDate') || today(),
-      site: v('hTSite') || 'Site 1',
+      site: v('hTSite') || (window.db.sites[0] || 'Site 1'),
       tunnel: v('hTTunnel'),
-      crop: v('hTCrop'),
-      variety: v('hTVar'),
+      crop: crop,
+      variety: vr,
       plants: q,
       unitMode: m === 'direct' ? (v('hTUnitMode') || 'weight_kg') : 'count',
-      method: m
+      method: m,
+      vendor: v('hTVendor'),
+      nurseryBatchId: bId
     });
-    window.toast('Hydroponic transplant saved!');
+    document.getElementById('hTQty').value = '';
+    document.getElementById('hTStandardQty').value = '';
+    window.toast('Hydroponic entry saved!');
     window.render();
   };
 
   window.saveHydroH = function() {
     const q = n('hHQty');
-    if (!q) return window.toast('Harvest units required');
+    if (!q) return window.toast('Harvested units required');
     addRow('hydroHarvests', {
       batchId: v('hHBatch'),
       date: v('hHDate') || today(),
-      site: v('hHSite') || 'Site 1',
+      site: v('hHSite') || (window.db.sites[0] || 'Site 1'),
       tunnel: v('hHTunnel'),
       crop: v('hHCrop'),
       variety: v('hHVar'),
       plants: q,
       kg: n('hHKg')
     });
-    window.toast('Hydro harvest saved!');
+    window.toast('Hydroponic harvest saved!');
     window.render();
   };
 
   window.saveHydroActivityNew = function() {
+    const t = v('haType');
+    const batchId = v('haBatch');
+    let linkedCrop = '';
+    if (batchId) {
+      const b = (window.db.hydroTransplants || []).find(x => String(x.id) === String(batchId));
+      if (b) linkedCrop = `${b.crop} (${b.variety})`;
+    }
+    let note = v('haNote');
+    if (t === 'Nutrition Management') {
+      note = `TDS: ${n('haNutTds')}, pH: ${n('haNutPh')}, EC: ${n('haNutEc')}, Phos: ${n('haNutPhos')}ml, H2O2: ${n('haNutPerox')}ml, Sol A/B: ${n('haNutSolA')}/${n('haNutSolB')}ml | ${note}`;
+    }
     addRow('hydroActivities', {
-      batchId: v('haBatch'),
+      batchId: batchId,
+      linkedCrop: linkedCrop,
       date: v('haDate') || today(),
-      site: v('haSite') || 'Site 1',
-      section: v('haSection'),
-      type: v('haType'),
-      note: v('haNote')
+      site: v('haSite') || (window.db.sites[0] || 'Site 1'),
+      section: v('haSection') || 'Tunnel',
+      type: t,
+      note: note
     });
-    window.toast('Hydro activity saved!');
+    window.toast('Hydroponic activity saved!');
     window.render();
   };
 
-  window.saveLabour = function() {
-    const name = v('lName');
-    if (!name) return window.toast('Labour name required');
-    addRow('labour', {
-      date: v('lDate') || today(),
-      name: name,
-      type: v('lType'),
-      wage: n('lWage'),
-      monthlyWage: n('lMonthly'),
-      advance: n('lAdvance'),
-      hours: n('lHours'),
-      site: v('lSite') || 'Site 1'
+  window.openRainModal = function() {
+    window.refreshSiteDropdowns();
+    const d = document.getElementById('rainDate');
+    if (d) d.value = today();
+    document.getElementById('rainModal')?.classList.remove('hidden');
+  };
+
+  window.closeRainModal = function() {
+    document.getElementById('rainModal')?.classList.add('hidden');
+  };
+
+  window.saveRainEvent = function() {
+    const rDate = v('rainDate') || today();
+    const rSite = v('rainSite') || 'ALL';
+    const rInt = v('rainIntensity') || 'Moderate Rain';
+    const rDur = v('rainDuration');
+    const standing = (window.db.fieldTransplants || []).filter(b => b.date <= rDate && (rSite === 'ALL' || b.site === rSite));
+    addRow('rainEvents', { date: rDate, site: rSite, intensity: rInt, notes: rDur });
+    window.closeRainModal();
+    window.toast(`🌧️ Rain logged! Added to ${standing.length} Open Field crop calendars.`);
+    window.render();
+  };
+
+  window.openCropCalendarForBatch = function(batchId) {
+    window.go('calendar');
+    setTimeout(() => {
+      const sel = document.getElementById('calBatchSelect');
+      if (sel) {
+        sel.value = String(batchId);
+        window.renderCropCalendar();
+      }
+    }, 50);
+  };
+
+  function getCropCalendarData(batchId) {
+    const fB = (window.db.fieldTransplants || []).find(x => String(x.id) === String(batchId));
+    const hB = (window.db.hydroTransplants || []).find(x => String(x.id) === String(batchId));
+    const batch = fB || hB;
+    if (!batch) return null;
+    const isField = !!fB;
+    const startD = new Date(batch.date);
+    const events = [{
+      date: batch.date,
+      dayNum: 0,
+      type: batch.method === 'direct' ? '🌱 Direct Sowing' : '🌱 Transplant',
+      details: `${batch.plants} (${batch.method})`,
+      notes: batch.vendor || 'Cycle Started'
+    }];
+
+    const actList = isField ? (window.db.fieldActivities || []) : (window.db.hydroActivities || []);
+    actList.forEach(a => {
+      if (a.date < batch.date) return;
+      const directMatch = a.batchId && String(a.batchId) === String(batch.id);
+      const locMatch = !a.batchId && a.site === batch.site &&
+        ((isField && a.field && a.field === batch.field) || (!isField && a.section && a.section === batch.tunnel));
+      if (directMatch || locMatch) {
+        events.push({
+          date: a.date,
+          dayNum: Math.max(0, Math.floor((new Date(a.date) - startD) / 86400000)),
+          type: `⚡ ${a.type}`,
+          details: a.note || '-',
+          notes: directMatch ? 'Batch Linked' : 'Location Matched'
+        });
+      }
     });
+
+    if (isField) {
+      (window.db.rainEvents || []).forEach(r => {
+        if (r.date < batch.date) return;
+        if (r.site === 'ALL' || r.site === batch.site) {
+          events.push({
+            date: r.date,
+            dayNum: Math.max(0, Math.floor((new Date(r.date) - startD) / 86400000)),
+            type: '🌧️ Natural Raining',
+            details: r.intensity || 'Rain',
+            notes: r.notes || 'Auto-logged'
+          });
+        }
+      });
+    }
+
+    const harvList = isField ? (window.db.fieldHarvests || []) : (window.db.hydroHarvests || []);
+    let totalHarvKg = 0;
+    harvList.forEach(h => {
+      if (h.date < batch.date) return;
+      const directMatch = h.batchId && String(h.batchId) === String(batch.id);
+      const locMatch = !h.batchId && h.variety === batch.variety && h.site === batch.site;
+      if (directMatch || locMatch) {
+        totalHarvKg += Number(h.kg) || 0;
+        events.push({
+          date: h.date,
+          dayNum: Math.max(0, Math.floor((new Date(h.date) - startD) / 86400000)),
+          type: '⚖️ Harvest',
+          details: `${h.kg || 0} kg (${h.plants || 0} units)`,
+          notes: 'Harvest logged'
+        });
+      }
+    });
+
+    events.sort((a, b) => a.date.localeCompare(b.date) || a.dayNum - b.dayNum);
+    return { batch, isField, events, totalHarvKg };
+  }
+
+  window.renderCropCalendar = function() {
+    const bid = v('calBatchSelect');
+    const sumCard = document.getElementById('calSummaryCard');
+    const tblCard = document.getElementById('calTimelineTable');
+    if (!sumCard || !tblCard) return;
+    if (!bid) {
+      sumCard.innerHTML = '<span class="muted">Select a crop batch above to view its full lifecycle calendar.</span>';
+      tblCard.innerHTML = '';
+      return;
+    }
+    const data = getCropCalendarData(bid);
+    if (!data) return;
+    const { batch, isField, events, totalHarvKg } = data;
+    const ageNow = Math.max(0, Math.floor((new Date(today()) - new Date(batch.date)) / 86400000));
+    const calc = calculateCropHarvest(batch.crop || '', Number(batch.plants) || 0, batch.unitMode || 'weight_kg');
+    const rainCount = events.filter(e => e.type.includes('Raining')).length;
+    const fertCount = events.filter(e => e.type.includes('Fertigation')).length;
+    const sprayCount = events.filter(e => e.type.includes('Pest')).length;
+
+    sumCard.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
+        <div>
+          <h3 style="margin:0;color:#134e35">${esc(batch.crop)} — ${esc(batch.variety)}</h3>
+          <p class="muted" style="margin:4px 0">📍 <b>${esc(batch.site)}</b> (${esc(isField ? batch.field : batch.tunnel)}) | Sown: <b>${batch.date}</b> | Age: <b>Day ${ageNow}</b></p>
+        </div>
+        <span class="badge">${isField ? 'Open Field' : 'Hydroponic'}</span>
+      </div>
+      <div class="grid" style="margin-top:10px">
+        <div class="item" style="background:#f2fbf6"><b>Expected / Actual Yield</b><br><span style="font-size:15px;font-weight:800;color:#134e35">${calc.estKg.toFixed(1)} kg Est.</span> / <b>${totalHarvKg.toFixed(1)} kg</b></div>
+        <div class="item" style="background:#eff6ff"><b>Season Summary</b><br><span style="font-size:12px">Fertigations: <b>${fertCount}</b> | Sprays: <b>${sprayCount}</b> | Rains: <b>${rainCount}</b></span></div>
+      </div>
+    `;
+
+    let h = '<div class="table-container"><table class="table"><tr><th>Date</th><th>Crop Age</th><th>Activity / Event</th><th>Details & Dose</th></tr>';
+    events.forEach(ev => {
+      const isRain = ev.type.includes('Raining');
+      h += `<tr ${isRain ? 'style="background:#eff6ff"' : ''}><td><b>${ev.date}</b></td><td><span class="badge ${isRain ? 'badge-rain' : ''}">Day ${ev.dayNum}</span></td><td><b>${esc(ev.type)}</b></td><td>${esc(ev.details)}</td></tr>`;
+    });
+    h += '</table></div>';
+    tblCard.innerHTML = h;
+  };
+
+  window.downloadSingleCropCalendarCSV = function() {
+    const bid = v('calBatchSelect');
+    if (!bid) return window.toast('Select a crop batch first');
+    const data = getCropCalendarData(bid);
+    if (!data) return;
+    const { batch, events } = data;
+    const headers = ['Crop', 'Variety', 'Site', 'Location', 'Date', 'Day', 'Activity', 'Details'];
+    const rows = events.map(e => [batch.crop, batch.variety, batch.site, batch.field || batch.tunnel, e.date, e.dayNum, e.type, e.details].map(x => JSON.stringify(x ?? '')).join(','));
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Crop-Calendar-${(batch.crop || 'Crop').replace(/\s+/g, '-')}-${batch.date}.csv`;
+    a.click();
+  };
+
+  /* 8. LABOUR, STOCK, HARVEST REPORT, DISEASE & GALLERY */
+  window.saveLabour = function() {
+    const name = v('lName'), type = v('lType'), date = v('lDate') || today();
+    if (!name) return window.toast('Labour name required');
+    let monthly = n('lMonthly');
+    if (type === 'salaried') {
+      let p = (window.db.labourProfiles || []).find(x => x.name.toLowerCase() === name.toLowerCase());
+      if (!p) {
+        if (!monthly) return window.toast('Enter monthly wage first');
+        window.db.labourProfiles.push({ id: uid(), name, monthlyWage: monthly });
+      } else monthly = p.monthlyWage;
+    }
+    const wage = type === 'daily' ? n('lWage') : monthly;
+    if (!wage) return window.toast('Wage required');
+    addRow('labour', { date, name, type, wage, monthlyWage: monthly, advance: n('lAdvance'), hours: n('lHours'), site: v('lSite') || (window.db.sites[0] || 'Site 1') });
     window.toast('Attendance saved!');
     window.render();
   };
 
-  window.saveStock = function() {
-    const item = v('sItem'), unit = v('sUnit'), qty = n('sQty');
-    if (!item || !unit || qty <= 0) return window.toast('Item, unit & quantity required');
-    addRow('stock', {
-      date: v('sDate') || today(),
-      item: item,
-      category: v('sCat'),
-      type: v('sType'),
-      unit: unit,
-      qty: qty,
-      rate: n('sRate'),
-      from: v('sFrom'),
-      to: v('sTo'),
-      running: v('sRun') === 'yes'
-    });
-    window.toast('Stock saved!');
+  window.saveLabourPayment = function() {
+    const name = v('lpName'), amount = n('lpAmount');
+    if (!name || amount <= 0) return window.toast('Labour name and amount required');
+    addRow('labourPayments', { date: v('lpDate') || today(), name, type: v('lpType'), amount });
+    document.getElementById('lpAmount').value = '';
+    window.toast('Labour payment recorded!');
     window.render();
   };
 
+  window.saveStock = function() {
+    const item = v('sItem'), unit = v('sUnit'), q = n('sQty');
+    if (!item || !unit || q <= 0) return window.toast('Item, unit and quantity required');
+    let rate = n('sRate');
+    const rows = (window.db.stock || []).filter(x => x.item.toLowerCase() === item.toLowerCase() && x.unit === unit);
+    if (v('sType') === 'OUT') {
+      const bal = rows.reduce((a, x) => a + (x.type === 'IN' ? x.qty : -x.qty), 0);
+      const val = rows.reduce((a, x) => a + (x.type === 'IN' ? x.qty * x.rate : -x.qty * x.rate), 0);
+      if (q > bal) return window.toast('Available stock: ' + bal + ' ' + unit);
+      rate = rate || (bal ? val / bal : 0);
+    } else if (!rate) return window.toast('Purchase rate required');
+    addRow('stock', { date: v('sDate') || today(), item, category: v('sCat'), type: v('sType'), unit, qty: q, rate, from: v('sFrom'), to: v('sTo'), running: v('sRun') === 'yes' });
+    window.toast('Stock transaction saved!');
+    window.render();
+  };
+
+  window.saveHarvestReport = function() {
+    if (window.role !== 'owner') return window.toast('Owner only');
+    const date = v('hrDate') || today(), vr = v('hrVar');
+    const grossKg = (window.db.fieldHarvests || []).filter(x => x.date === date && x.variety === vr).reduce((a, x) => a + (Number(x.kg) || 0), 0) +
+                    (window.db.hydroHarvests || []).filter(x => x.date === date && x.variety === vr).reduce((a, x) => a + (Number(x.kg) || 0), 0);
+    const net = n('hrNet'), price = n('hrPrice');
+    if (!grossKg) return window.toast('No supervisor harvest found for this date/variety');
+    if (net <= 0 || net > grossKg) return window.toast('Net harvest must be >0 and <= ' + grossKg);
+    const value = net * price, received = n('hrReceived');
+    addRow('harvestReports', { date, crop: v('hrCrop'), variety: vr, gross: grossKg, net, wastage: Math.max(0, grossKg - net), price, buyer: v('hrBuyer'), value, status: v('hrStatus'), amountReceived: received, receivable: Math.max(0, value - received), expectedPaymentDate: v('hrDue'), paymentDate: v('hrPayDate'), paymentMode: v('hrMode') });
+    window.toast('Owner harvest report saved!');
+    window.render();
+  };
+
+  function compressImage(file, maxW, q, cb) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        cb(canvas.toDataURL('image/jpeg', q));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  window.saveDisease = function() {
+    const o = {
+      date: v('dDate') || today(),
+      site: v('dSite') || (window.db.sites[0] || 'Site 1'),
+      supervisor: v('dSupervisor') || 'Supervisor',
+      crop: v('dCropSelect') || 'General',
+      symptom: v('dSymptomSelect') || 'Observation',
+      environment: v('dEnv'),
+      observation: v('dObs'),
+      status: 'Open',
+      prevention: '',
+      photo: ''
+    };
+    const fileInput = document.getElementById('dPhoto');
+    const file = fileInput?.files?.[0];
+    if (file) {
+      compressImage(file, 500, 0.5, dataUrl => {
+        o.photo = dataUrl;
+        addRow('disease', o);
+        fileInput.value = '';
+        document.getElementById('dObs').value = '';
+        window.toast('Disease alert & photo saved!');
+        window.render();
+      });
+    } else {
+      addRow('disease', o);
+      document.getElementById('dObs').value = '';
+      window.toast('Disease alert saved!');
+      window.render();
+    }
+  };
+
+  window.addPrevention = function(idv) {
+    if (window.role !== 'owner') return window.toast('Owner only');
+    const x = (window.db.disease || []).find(z => String(z.id) === String(idv));
+    if (!x) return;
+    const p = prompt(`Owner Spray / Dose Order for ${x.supervisor || 'Supervisor'}:`, x.prevention || '');
+    if (p === null) return;
+    x.prevention = p;
+    x.status = 'Action Required';
+    updateRow('disease', x);
+    window.toast('Instructions sent to Supervisor!');
+    window.render();
+  };
+
+  window.resolveDiseaseBySupervisor = function(idv) {
+    const x = (window.db.disease || []).find(z => String(z.id) === String(idv));
+    if (!x) return;
+    if (!confirm(`Kya aapne "${x.crop}" (${x.site}) par spray/action poora kar diya hai?`)) return;
+    x.status = 'Resolved';
+    x.resolvedDate = today();
+    updateRow('disease', x);
+    window.toast('✅ Alert resolved!');
+    window.render();
+  };
+
+  window.saveGallery = function() {
+    const fileInput = document.getElementById('gFile');
+    const f = fileInput?.files?.[0];
+    if (!f) return window.toast('Choose image first');
+    compressImage(f, 600, 0.55, dataUrl => {
+      addRow('gallery', { date: v('gDate') || today(), crop: v('gCrop'), note: v('gNote'), image: dataUrl });
+      fileInput.value = '';
+      document.getElementById('gNote').value = '';
+      window.toast('Photo saved!');
+      window.render();
+    });
+  };
+
+  window.saveObj = function(table, obj, msg) {
+    if (!obj.date) obj.date = today();
+    addRow(table, obj);
+    window.toast(msg || 'Saved!');
+    window.render();
+  };
+
+  window.openDirectSownModal = function() {
+    const list = [...(window.db.fieldTransplants || []), ...(window.db.hydroTransplants || [])].filter(x => x.method === 'direct').reverse();
+    const cont = document.getElementById('directSownModalContent');
+    if (cont) {
+      if (!list.length) cont.innerHTML = '<p class="muted">No direct sown crops logged yet.</p>';
+      else {
+        const todayD = new Date(today());
+        cont.innerHTML = '<table class="table"><tr><th>Date / Site</th><th>Crop</th><th>Qty</th><th>Age</th><th>Est. Harvest</th><th>Est. Yield</th></tr>' +
+          list.map(b => {
+            const age = Math.floor((todayD - new Date(b.date)) / 86400000);
+            const calc = calculateCropHarvest(b.crop || '', Number(b.plants) || 0, b.unitMode || 'weight_kg');
+            const expD = new Date(new Date(b.date).getTime() + calc.maturityDays * 86400000).toISOString().slice(0, 10);
+            return `<tr onclick="closeDirectSownModal();openCropCalendarForBatch('${b.id}')" style="cursor:pointer"><td><b>${b.date}</b><br><span class="muted">${esc(b.site)}</span></td><td><b>${esc(b.crop)}</b></td><td>${b.plants}</td><td>${age}/${calc.maturityDays}d</td><td>${expD}</td><td><b>${calc.estKg.toFixed(1)} kg</b></td></tr>`;
+          }).join('') + '</table>';
+      }
+    }
+    document.getElementById('directSownModal')?.classList.remove('hidden');
+  };
+
+  window.closeDirectSownModal = function() {
+    document.getElementById('directSownModal')?.classList.add('hidden');
+  };
+
+  /* 9. MASTER RENDER FUNCTION (DASHBOARD + ALL TABLES) */
+  function populateBatchSelectors() {
+    const fBatches = (window.db.fieldTransplants || []).slice().reverse();
+    const hBatches = (window.db.hydroTransplants || []).slice().reverse();
+
+    const faSel = document.getElementById('faBatch');
+    if (faSel) {
+      const cur = faSel.value;
+      faSel.innerHTML = '<option value="">-- General / All Field Crops --</option>' +
+        fBatches.map(b => `<option value="${b.id}">${esc(b.site)} • ${esc(b.field)} • ${esc(b.crop)} (${esc(b.variety)}) [${b.date}]</option>`).join('');
+      if (cur) faSel.value = cur;
+    }
+
+    const fhSel = document.getElementById('fHBatch');
+    if (fhSel) {
+      const cur = fhSel.value;
+      fhSel.innerHTML = '<option value="">-- Select Standing Crop Batch (Optional) --</option>' +
+        fBatches.map(b => `<option value="${b.id}">${esc(b.site)} • ${esc(b.field)} • ${esc(b.crop)} (${esc(b.variety)}) [${b.date}]</option>`).join('');
+      if (cur) fhSel.value = cur;
+    }
+
+    const haSel = document.getElementById('haBatch');
+    if (haSel) {
+      const cur = haSel.value;
+      haSel.innerHTML = '<option value="">-- General / All Tunnels --</option>' +
+        hBatches.map(b => `<option value="${b.id}">${esc(b.site)} • ${esc(b.tunnel)} • ${esc(b.crop)} (${esc(b.variety)}) [${b.date}]</option>`).join('');
+      if (cur) haSel.value = cur;
+    }
+
+    const hhSel = document.getElementById('hHBatch');
+    if (hhSel) {
+      const cur = hhSel.value;
+      hhSel.innerHTML = '<option value="">-- Select Hydro Crop Batch (Optional) --</option>' +
+        hBatches.map(b => `<option value="${b.id}">${esc(b.site)} • ${esc(b.tunnel)} • ${esc(b.crop)} (${esc(b.variety)}) [${b.date}]</option>`).join('');
+      if (cur) hhSel.value = cur;
+    }
+
+    const calSel = document.getElementById('calBatchSelect');
+    if (calSel) {
+      const cur = calSel.value;
+      const allBatches = [
+        ...fBatches.map(b => ({ ...b, _env: 'Open Field', _loc: b.field || 'Field' })),
+        ...hBatches.map(b => ({ ...b, _env: 'Hydroponic', _loc: b.tunnel || 'Tunnel' }))
+      ].sort((a, b) => b.date.localeCompare(a.date));
+
+      calSel.innerHTML = allBatches.length
+        ? allBatches.map(b => `<option value="${b.id}">[${b._env}] ${esc(b.crop)} (${esc(b.variety)}) — ${esc(b.site)} (${esc(b._loc)}) | ${b.date}</option>`).join('')
+        : '<option value="">No crops sown/transplanted yet</option>';
+      if (cur && allBatches.some(x => String(x.id) === String(cur))) calSel.value = cur;
+    }
+  }
+
   window.render = function() {
+    if (!window.role) return;
     const isOwner = window.role === 'owner';
     document.querySelectorAll('.owner-only').forEach(el => {
       el.style.display = isOwner ? '' : 'none';
     });
 
-    const transplants = [...(window.db.fieldTransplants || []), ...(window.db.hydroTransplants || [])].filter(x => x.method !== 'direct');
-    const direct = [...(window.db.fieldTransplants || []), ...(window.db.hydroTransplants || [])].filter(x => x.method === 'direct');
-    const totalPlants = transplants.reduce((a, x) => a + (Number(x.plants) || 0), 0);
-    const totalNursery = (window.db.nursery || []).reduce((a, x) => a + (Number(x.qty) || 0), 0);
-    const monthHarv = [...(window.db.fieldHarvests || []), ...(window.db.hydroHarvests || [])]
-      .filter(x => (x.date || '').startsWith(month()))
-      .reduce((a, x) => a + (Number(x.kg) || 0), 0);
+    window.refreshSiteDropdowns();
+    populateBatchSelectors();
+    if (currentPanel === 'calendar') window.renderCropCalendar();
 
-    if (document.getElementById('dAvail')) document.getElementById('dAvail').textContent = totalPlants;
-    if (document.getElementById('dDirectCount')) document.getElementById('dDirectCount').textContent = direct.length + ' Batches';
-    if (document.getElementById('dNursery')) document.getElementById('dNursery').textContent = totalNursery;
-    if (document.getElementById('dHarvest')) document.getElementById('dHarvest').textContent = monthHarv.toFixed(1) + ' kg';
+    // Dashboard KPIs
+    const stock = CROPS.reduce((a, c) => (VARS[c] || []).reduce((s, vv) => s + nurseryStock(vv, false), a), 0);
+    const availTransplants = [...(window.db.fieldTransplants || []), ...(window.db.hydroTransplants || [])].filter(x => x.method !== 'direct');
+    const avail = availTransplants.reduce((a, x) => a + (Number(x.plants) || 0), 0) -
+                  [...(window.db.fieldHarvests || []), ...(window.db.hydroHarvests || [])].reduce((a, x) => a + (Number(x.plants) || 0), 0);
+    const directBatches = [...(window.db.fieldTransplants || []), ...(window.db.hydroTransplants || [])].filter(x => x.method === 'direct');
+    const now = new Date(today());
+    let matureCount = 0;
+    availTransplants.forEach(x => {
+      if (Math.floor((now - new Date(x.date)) / 86400000) >= 40) matureCount += Number(x.plants) || 0;
+    });
+
+    if (document.getElementById('dAvail')) document.getElementById('dAvail').textContent = Math.max(0, avail);
+    if (document.getElementById('dDirectCount')) document.getElementById('dDirectCount').textContent = directBatches.length + ' Batches';
+    if (document.getElementById('dMature')) document.getElementById('dMature').textContent = matureCount;
+    if (document.getElementById('dExpected')) document.getElementById('dExpected').textContent = (matureCount * 0.15).toFixed(1) + ' kg';
+    if (document.getElementById('dNursery')) document.getElementById('dNursery').textContent = stock;
+    if (document.getElementById('dHarvest')) {
+      const mHarv = [...(window.db.fieldHarvests || []), ...(window.db.hydroHarvests || [])]
+        .filter(x => (x.date || '').startsWith(month()))
+        .reduce((a, x) => a + (Number(x.kg) || 0), 0);
+      document.getElementById('dHarvest').textContent = mHarv.toFixed(1) + ' kg';
+    }
+
+    // Disease Alert Box on Dashboard
+    const activeAlerts = (window.db.disease || []).filter(x => x.status === 'Open' || x.status === 'Action Required').slice(-5).reverse();
+    const alertBox = document.getElementById('diseaseAlert');
+    if (alertBox) {
+      alertBox.innerHTML = activeAlerts.length
+        ? activeAlerts.map(x => `
+          <div class="${x.status === 'Action Required' ? 'alert-action' : 'alert-open'}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <span class="badge ${x.status === 'Action Required' ? 'badge-action' : ''}">${x.status === 'Action Required' ? '⚡ Action Ordered' : '⚠️ Owner Review Pending'}</span><br>
+                <b>🩺 ${esc(x.crop)}</b>: ${esc(x.symptom)}
+              </div>
+              ${x.photo ? `<img src="${x.photo}" style="width:52px;height:52px;object-fit:cover;border-radius:8px">` : ''}
+            </div>
+            <p class="muted" style="margin:4px 0">📍 <b>${esc(x.site)}</b> | By: ${esc(x.supervisor)} | ${x.date}</p>
+            ${x.prevention ? `<div style="padding:6px;background:#fff;border-radius:6px;margin-top:4px;font-size:12px"><b>Owner Order:</b> ${esc(x.prevention)}</div>` : ''}
+            <div class="actions">
+              ${isOwner ? `<button type="button" class="primary" style="padding:6px 10px;font-size:11px" onclick="addPrevention('${x.id}')">⚡ Send Spray Order</button>` :
+                (x.status === 'Action Required' ? `<button type="button" class="primary" style="background:#0d9488;padding:6px 10px;font-size:11px" onclick="resolveDiseaseBySupervisor('${x.id}')">✅ Mark Done</button>` : '')}
+            </div>
+          </div>`).join('')
+        : `<div class="card" style="border-left:5px solid #10b981;margin-bottom:0"><b>🩺 Disease Status:</b> <span style="color:#047857;font-weight:700">✅ All sites healthy. No active alerts.</span></div>`;
+    }
+
+    // Today's Manpower Site Wise
+    const mp = {};
+    (window.db.labour || []).filter(x => x.date === today()).forEach(x => mp[x.site || 'Site 1'] = (mp[x.site || 'Site 1'] || 0) + 1);
+    const mpEl = document.getElementById('dManpower');
+    if (mpEl) mpEl.innerHTML = Object.entries(mp).map(([k, z]) => `<b>📍 ${esc(k)}</b>: ${z} present`).join('<br>') || '<span class="muted">No attendance logged today</span>';
+
+    // Today's Nursery Activities & Seedlings Site Wise
+    const nurSite = {};
+    (window.db.nursery || []).filter(x => x.date === today()).forEach(x => {
+      const s = x.site || 'Site 1';
+      if (!nurSite[s]) nurSite[s] = [];
+      nurSite[s].push(`🌱 Seedling: ${esc(x.crop)} (${esc(x.variety)}) — ${x.qty}`);
+    });
+    (window.db.nurseryActivities || []).filter(x => x.date === today()).forEach(x => {
+      const s = x.site || 'Site 1';
+      if (!nurSite[s]) nurSite[s] = [];
+      nurSite[s].push(`⚡ ${esc(x.activity)}: ${esc(x.details || '')}`);
+    });
+    const dNurEl = document.getElementById('dNurAct');
+    if (dNurEl) dNurEl.innerHTML = Object.entries(nurSite).map(([s, list]) => `<div style="margin-bottom:6px"><b>📍 ${esc(s)}</b><br>${list.join('<br>')}</div>`).join('') || '<span class="muted">No nursery activities today</span>';
+
+    // Today's Open Field Activities Site Wise (Including Rain)
+    const fSite = {};
+    (window.db.fieldTransplants || []).filter(x => x.date === today()).forEach(x => {
+      const s = x.site || 'Site 1';
+      if (!fSite[s]) fSite[s] = [];
+      fSite[s].push(`🌱 ${x.method === 'direct' ? 'Direct Sown' : 'Transplant'}: <b>${esc(x.crop)}</b> (${esc(x.field)}) — ${x.plants}`);
+    });
+    (window.db.fieldActivities || []).filter(x => x.date === today()).forEach(x => {
+      const s = x.site || 'Site 1';
+      if (!fSite[s]) fSite[s] = [];
+      fSite[s].push(`⚡ <b>${esc(x.field || 'Field')}${x.linkedCrop ? ` [${esc(x.linkedCrop)}]` : ''}:</b> ${esc(x.type)} — ${esc(x.note || '')}`);
+    });
+    (window.db.rainEvents || []).filter(r => r.date === today()).forEach(r => {
+      const s = r.site === 'ALL' ? 'All Sites' : r.site;
+      if (!fSite[s]) fSite[s] = [];
+      fSite[s].push(`🌧️ <b>Natural Rain:</b> ${esc(r.intensity)} ${r.notes ? `(${esc(r.notes)})` : ''}`);
+    });
+    const dFieldEl = document.getElementById('dFieldAct');
+    if (dFieldEl) dFieldEl.innerHTML = Object.entries(fSite).map(([s, list]) => `<div style="margin-bottom:6px"><b>📍 ${esc(s)}</b><br>${list.join('<br>')}</div>`).join('') || '<span class="muted">No open field activities today</span>';
+
+    // Today's Hydroponic Activities Site Wise
+    const hSite = {};
+    (window.db.hydroTransplants || []).filter(x => x.date === today()).forEach(x => {
+      const s = x.site || 'Site 1';
+      if (!hSite[s]) hSite[s] = [];
+      hSite[s].push(`💧 Transplant: <b>${esc(x.crop)}</b> (${esc(x.tunnel)}) — ${x.plants}`);
+    });
+    (window.db.hydroActivities || []).filter(x => x.date === today()).forEach(x => {
+      const s = x.site || 'Site 1';
+      if (!hSite[s]) hSite[s] = [];
+      hSite[s].push(`⚡ <b>${esc(x.section || 'Tunnel')}${x.linkedCrop ? ` [${esc(x.linkedCrop)}]` : ''}:</b> ${esc(x.type)} — ${esc(x.note || '')}`);
+    });
+    const dHydroEl = document.getElementById('dHydroAct');
+    if (dHydroEl) dHydroEl.innerHTML = Object.entries(hSite).map(([s, list]) => `<div style="margin-bottom:6px"><b>📍 ${esc(s)}</b><br>${list.join('<br>')}</div>`).join('') || '<span class="muted">No hydroponic activities today</span>';
+
+    // Expected Harvest Breakdown Table
+    const allCropsList = [...(window.db.fieldTransplants || []), ...(window.db.hydroTransplants || [])].filter(t => t.plants > 0);
+    let expHtml = '<div class="table-container"><table class="table"><tr><th>Site</th><th>Crop & Variety</th><th>Sown</th><th>Est. Harvest</th><th>Total Yield</th></tr>';
+    if (!allCropsList.length) expHtml += '<tr><td colspan="5" class="muted">No active standing crops</td></tr>';
+    else {
+      allCropsList.slice(-12).reverse().forEach(r => {
+        const calc = calculateCropHarvest(r.crop || '', r.plants || 0, r.unitMode || 'weight_kg');
+        const hDate = new Date(new Date(r.date).getTime() + calc.maturityDays * 86400000).toISOString().slice(0, 10);
+        expHtml += `<tr onclick="openCropCalendarForBatch('${r.id}')" style="cursor:pointer"><td><b>${esc(r.site)}</b></td><td><b>${esc(r.crop)}</b><br><span class="muted">${esc(r.variety)}</span></td><td>${r.date}</td><td><b>${hDate}</b></td><td><b style="color:#134e35">${calc.estKg.toFixed(1)} kg</b></td></tr>`;
+      });
+    }
+    expHtml += '</table></div>';
+    if (document.getElementById('dBreakdown')) document.getElementById('dBreakdown').innerHTML = expHtml;
+
+    // Gallery 7-Day Preview
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 7);
+    const recentImgs = (window.db.gallery || []).filter(x => new Date(x.date) >= cutoff).slice(-8).reverse();
+    if (document.getElementById('dGalleryPreview')) {
+      document.getElementById('dGalleryPreview').innerHTML = recentImgs.length
+        ? `<div class="gallery-grid">${recentImgs.map(x => `<img src="${x.image}" class="gallery-thumb" onclick="go('gallery')">`).join('')}</div>`
+        : '<span class="muted">No photos uploaded in the last 7 days</span>';
+    }
+
+    // Custom Formula Rules List (Owner)
+    const fRulesEl = document.getElementById('formulaRulesList');
+    if (fRulesEl) {
+      const cfgs = window.db.cropConfigs || DEFAULT_CROP_FORMULAS;
+      fRulesEl.innerHTML = Object.entries(cfgs).map(([cName, cData]) => `
+        <div class="item" style="display:flex;justify-content:space-between;align-items:center">
+          <div><b>${esc(cName)}</b><br><span class="muted">Maturity: ${cData.days}d | Window: ${cData.window}d</span></div>
+          <div><b style="color:#134e35">${cData.yieldVal}</b> (${esc(cData.basis)})</div>
+        </div>
+      `).join('');
+    }
+
+    // Nursery Seedlings, Pending Mortality & Available Stock
+    const sListEl = document.getElementById('seedList');
+    if (sListEl) {
+      const seeds = (window.db.nursery || []).slice().reverse();
+      sListEl.innerHTML = seeds.length
+        ? '<div class="table-container"><table class="table"><tr><th>Date</th><th>Site</th><th>Crop / Variety</th><th>Sown</th><th>Status</th></tr>' +
+          seeds.map(x => {
+            const m = (window.db.nurseryMortality || []).find(y => String(y.seedlingId) === String(x.id));
+            return `<tr><td>${x.date}</td><td>${esc(x.site)}</td><td><b>${esc(x.crop)}</b> (${esc(x.variety)})</td><td>${x.qty}</td><td>${m ? `🔒 Healthy: ${m.healthy}` : '⏳ Pending'}</td></tr>`;
+          }).join('') + '</table></div>'
+        : '<span class="muted">No seedlings logged yet</span>';
+    }
+
+    const mBatchEl = document.getElementById('mortBatches');
+    if (mBatchEl) {
+      const pending = (window.db.nursery || []).filter(x => !(window.db.nurseryMortality || []).some(y => String(y.seedlingId) === String(x.id))).reverse();
+      mBatchEl.innerHTML = pending.length
+        ? pending.map(x => `<div class="item" style="display:flex;justify-content:space-between;align-items:center"><div><b>${esc(x.variety)}</b> (${x.qty})<br><span class="muted">${x.date} • ${esc(x.site)}</span></div><button type="button" class="primary" onclick="openMortalityForm('${x.id}')">Update Mortality</button></div>`).join('')
+        : '<div class="notice">✅ All batches updated!</div>';
+    }
+
+    const nStockEl = document.getElementById('nurStockTable');
+    if (nStockEl) {
+      let rows = '';
+      CROPS.flatMap(c => VARS[c] || []).forEach(vr => {
+        const av = nurseryStock(vr, false);
+        if (av > 0) rows += `<tr><td><b>${esc(vr)}</b></td><td>${av}</td><td><span class="badge">Available</span></td></tr>`;
+      });
+      nStockEl.innerHTML = rows ? `<div class="table-container"><table class="table"><tr><th>Variety</th><th>Available Plants</th><th>Status</th></tr>${rows}</table></div>` : '<span class="muted">No healthy nursery stock</span>';
+    }
+
+    const nurActEl = document.getElementById('nurActList');
+    if (nurActEl) nurActEl.innerHTML = (window.db.nurseryActivities || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.activity)}</b> • ${esc(x.site)}<br>${x.date} • ${esc(x.details)}</div>`).join('') || '<span class="muted">No activities</span>';
+
+    // Open Field Records List
+    const fListEl = document.getElementById('fieldList');
+    if (fListEl) {
+      const fl = [
+        ...(window.db.rainEvents || []).slice().reverse().map(r => `<div class="item" style="border-left:4px solid #0284c7;background:#f0f9ff"><b>🌧️ Rain (${esc(r.site)})</b> • ${r.date}<br>${esc(r.intensity)}</div>`),
+        ...(window.db.fieldTransplants || []).slice().reverse().map(x => `<div class="item" onclick="openCropCalendarForBatch('${x.id}')" style="cursor:pointer"><b>🌱 ${esc(x.crop)} (${esc(x.variety)})</b> • ${esc(x.site)} (${esc(x.field)})<br>${x.date} • Qty: <b>${x.plants}</b> <span class="badge" style="float:right">📅 Calendar</span></div>`),
+        ...(window.db.fieldActivities || []).slice().reverse().map(x => `<div class="item"><b>⚡ ${esc(x.type)}</b> • ${esc(x.site)} (${esc(x.field)})<br>${x.date} • ${esc(x.note)}</div>`)
+      ];
+      fListEl.innerHTML = fl.join('') || '<span class="muted">No records yet</span>';
+    }
+
+    // Hydroponic Tables & List
+    const htEl = document.getElementById('hydroTransplantTable');
+    if (htEl) {
+      const hTrans = (window.db.hydroTransplants || []).slice().reverse();
+      htEl.innerHTML = hTrans.length
+        ? '<div class="table-container"><table class="table"><tr><th>Site</th><th>Tunnel</th><th>Crop</th><th>Date</th><th>Qty</th></tr>' +
+          hTrans.map(t => `<tr onclick="openCropCalendarForBatch('${t.id}')" style="cursor:pointer"><td>${esc(t.site)}</td><td><b>${esc(t.tunnel)}</b></td><td>${esc(t.variety)}</td><td>${t.date}</td><td>${t.plants}</td></tr>`).join('') + '</table></div>'
+        : '<span class="muted">No hydroponic transplants yet</span>';
+    }
+    const hListEl = document.getElementById('hydroList');
+    if (hListEl) hListEl.innerHTML = (window.db.hydroActivities || []).slice().reverse().map(x => `<div class="item"><b>⚡ ${esc(x.type)}</b> • ${esc(x.site)} (${esc(x.section)})<br>${x.date} • ${esc(x.note)}</div>`).join('') || '<span class="muted">No hydro activities</span>';
+
+    // Labour, Stock, Water, Disease & Gallery Lists
+    const lListEl = document.getElementById('labourList');
+    if (lListEl) lListEl.innerHTML = (window.db.labour || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.name)}</b> • ${esc(x.site)} • ${x.date}<br>${x.type === 'salaried' ? 'Monthly ₹' + x.monthlyWage : 'Daily ₹' + x.wage} • Adv ₹${x.advance || 0}</div>`).join('') || '<span class="muted">No attendance</span>';
+
+    const sListEl2 = document.getElementById('stockList');
+    if (sListEl2) sListEl2.innerHTML = (window.db.stock || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.item)}</b> • ${x.type} ${x.qty} ${esc(x.unit)}<br>${x.date}</div>`).join('') || '<span class="muted">No stock</span>';
+
+    const wListEl = document.getElementById('waterList');
+    if (wListEl) wListEl.innerHTML = (window.db.water || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.site)}</b> • ${x.litres} L<br>${x.date} • ${esc(x.note)}</div>`).join('') || '<span class="muted">No water entries</span>';
+
+    const dListEl = document.getElementById('diseaseList');
+    if (dListEl) dListEl.innerHTML = (window.db.disease || []).slice().reverse().map(x => `
+      <div class="item">
+        ${x.photo ? `<img src="${x.photo}" style="max-width:140px;border-radius:10px;margin-bottom:6px"><br>` : ''}
+        <b>${esc(x.crop)} • ${esc(x.symptom)}</b><br>
+        <span class="muted">📍 ${esc(x.site)} | By: ${esc(x.supervisor)} | ${x.date} | Status: <b>${x.status}</b></span><br>
+        ${esc(x.observation || '')}
+        ${x.prevention ? `<div style="margin-top:6px;padding:7px;background:#fef3c7;border-radius:7px;color:#92400e"><b>Owner Order:</b> ${esc(x.prevention)}</div>` : ''}
+        <div class="actions">
+          ${isOwner ? `<button type="button" onclick="addPrevention('${x.id}')">⚡ Send Instructions</button>` : ''}
+          ${(!isOwner && x.status === 'Action Required') ? `<button type="button" class="primary" onclick="resolveDiseaseBySupervisor('${x.id}')">✅ Mark Completed</button>` : ''}
+        </div>
+      </div>`).join('') || '<span class="muted">No disease cases</span>';
+
+    const gallListEl = document.getElementById('galleryList');
+    if (gallListEl) gallListEl.innerHTML = (window.db.gallery || []).slice().reverse().map(x => `<div class="item"><b>${esc(x.crop)}</b> • ${x.date}<br><img src="${x.image}" style="max-width:100%;border-radius:10px;margin-top:5px"><br>${esc(x.note || '')}</div>`).join('') || '<span class="muted">No photos</span>';
   };
 
-  function setupUI() {
+  /* 10. INITIALIZATION */
+  async function bootApp() {
+    upgradeLayout();
+    const vaultData = await loadFromVault();
+    if (vaultData) {
+      try {
+        window.db = Object.assign(makeEmptyDB(), JSON.parse(vaultData));
+        if (!Array.isArray(window.db.sites) || !window.db.sites.length) window.db.sites = [...DEFAULT_SITES];
+      } catch (e) {}
+    }
+
     ['nCrop', 'fTCrop', 'fHCrop', 'hTCrop', 'hHCrop', 'hrCrop', 'dCropSelect', 'cfgCropSelect'].forEach(id => {
       const el = document.getElementById(id);
-      if (el && !el.options.length) {
+      if (el) {
         el.innerHTML = CROPS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
         if (!['dCropSelect', 'cfgCropSelect'].includes(id)) {
           window.updateVarieties(id.replace('Crop', 'Var'), CROPS[0]);
@@ -504,19 +1407,20 @@
     });
     ['hTTunnel', 'hHTunnel'].forEach(id => {
       const el = document.getElementById(id);
-      if (el && !el.options.length) {
-        el.innerHTML = TUNNELS.map(t => `<option>${t}</option>`).join('');
-      }
+      if (el) el.innerHTML = TUNNELS.map(t => `<option>${t}</option>`).join('');
     });
     ['faFert1', 'faFert2', 'faFert3'].forEach(id => {
       const el = document.getElementById(id);
-      if (el && !el.options.length) {
-        el.innerHTML = '<option value="">None</option>' + FERT_LIST.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
-      }
+      if (el) el.innerHTML = '<option value="">None</option>' + FERT_LIST.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
     });
+
     document.querySelectorAll('input[type=date]').forEach(inp => {
       if (!inp.value) inp.value = today();
     });
+
+    window.refreshSiteDropdowns();
+    window.loadCropConfigToForm();
+
     if (window.role) {
       const rb = document.getElementById('roleBadge');
       if (rb) rb.textContent = 'Role: ' + window.role;
@@ -525,8 +1429,8 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setupUI);
+    document.addEventListener('DOMContentLoaded', bootApp);
   } else {
-    setupUI();
+    bootApp();
   }
 })();
