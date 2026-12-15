@@ -2278,4 +2278,4 @@ window.addEventListener('online',()=>{if(cloudReady)cloudSyncNow()});
 function saveCloudConfig(){try{const raw=v('cloudConfig').trim();const cfg=raw?JSON.parse(raw):BUILT_IN_FIREBASE_CONFIG;if(!cfg.apiKey||!cfg.projectId)return toast('Firebase config must include apiKey and projectId');safeSetStorage(CLOUD_CONFIG_KEY,JSON.stringify(cfg));safeSetStorage(CLOUD_FARM_KEY,v('cloudFarmId')||'himalyan-hydrogreens');initCloud();toast('Cloud configuration saved')}catch(e){toast('Invalid Firebase config JSON')}}
 function clearData(){if(role!=='owner')return toast('Owner only');if(prompt('Enter Owner PIN')!==db.ownerPin)return toast('Wrong PIN');db=emptyDB();persist();toast('Local farm data cleared');render()}
 window.addEventListener('DOMContentLoaded',init);
-<script src="app.js"></script></script></body></html>
+</script><script src="app.js"></script></body></html>
