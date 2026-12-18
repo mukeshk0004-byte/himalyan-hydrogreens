@@ -349,7 +349,7 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 <div class="actions"><button type="button" onclick="downloadCSV('hydroTransplants')">Transplant CSV</button><button type="button" onclick="downloadCSV('hydroHarvests')">Harvest CSV</button><button type="button" onclick="downloadCSV('hydroActivities')">Activities CSV</button><button type="button" onclick="sendCSVByEmail('hydroActivities')">📧 Email CSV</button><button type="button" onclick="go('calendar')">📅 View Crop Calendar</button></div><div id="hydroList" class="list"></div></section>
 
 <!-- LABOUR, STOCK, WATER, HARVEST, FINANCE, DISEASE, FORMULAS, GALLERY, REPORTS -->
-<section id="labour" class="panel"><button type="button" class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">👷 Labour</div><div class="tabs" style="grid-template-columns:repeat(3,1fr)"><button type="button" id="lt1" class="active" onclick="labTab('att')">Attendance</button><button type="button" id="ltPay" onclick="labTab('pay')">Payments</button><button type="button" id="lt2" onclick="labTab('data')">Labour Data</button></div>
+<section id="labour" class="panel"><button type="button" class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">👷 Labour</div><div class="tabs" style="grid-template-columns:repeat(3,1fr)"><button type="button" id="lt1" class="active" onclick="labTab('att')">Attendance</button><button type="button" id="ltPay" onclick="labTab('pay')">Payments</button><button type="button" id="lt2" class="active" onclick="labTab('data')">Labour Data</button></div>
 <div id="labAtt" class="card"><div class="form"><input id="lDate" type="date"><input id="lName" placeholder="Labour name"><select id="lType" onchange="labTypeChange()"><option value="daily">Daily</option><option value="salaried">Salaried</option></select><input id="lWage" type="number" placeholder="Daily wage"><input id="lMonthly" type="number" placeholder="Monthly wage (salaried only)" class="hidden"><input id="lAdvance" type="number" placeholder="Advance paid"><input id="lHours" type="number" step=".1" placeholder="Working hours"><input id="lSite" placeholder="Site"><button type="button" class="primary" onclick="saveLabour()">Save Attendance</button></div><div id="labourList" class="list"></div></div>
 <div id="labPay" class="card hidden"><div class="form"><input id="lpDate" type="date"><input id="lpName" placeholder="Labour name"><select id="lpType"><option value="Advance">Advance</option><option value="Payable">Payable</option><option value="Salary">Salary</option></select><input id="lpAmount" type="number" step=".01" placeholder="Amount paid in ₹"><button type="button" class="primary" onclick="saveLabourPayment()">Save Payment</button></div><div class="section">Recent Payments</div><div id="labourPayList" class="list"></div></div>
 <div id="labData" class="card hidden"><div id="labourSummary"></div><div class="actions"><button type="button" onclick="downloadCSV('labour')">Download Attendance CSV</button><button type="button" onclick="downloadCSV('labourPayments')">Download Payments CSV</button><button type="button" onclick="sendCSVByEmail('labour')">📧 Email CSV</button></div></div></section>
@@ -367,41 +367,66 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 <section id="gallery" class="panel"><button type="button" class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">🖼️ Crop Gallery</div><div class="card"><div class="form"><input id="gDate" type="date"><input id="gCrop" placeholder="Crop"><input id="gFile" type="file" accept="image/*"><textarea id="gNote" placeholder="Note"></textarea><button type="button" class="primary" onclick="saveGallery()">Save Photo</button></div></div><div id="galleryList" class="list"></div></section>
 <section id="reports" class="panel"><button type="button" class="back" onclick="go('dashboard')">← Dashboard</button><div class="section">📊 Reports</div><div class="card"><p class="muted">Daily and monthly reports are generated from farm data. Use CSV buttons in each section or export all data below.</p><div class="actions"><button type="button" onclick="downloadAll()">Download All Data CSV</button><button type="button" onclick="sendCSVByEmail('all')">📧 Email All Data CSV</button><button type="button" onclick="exportBackup()">Backup JSON</button><input id="backupFile" type="file" accept="application/json" onchange="importBackup(this.files[0])"></div></div></section>
 
-<!-- SETTINGS WITH CLEAN TABS (BACKUP & RESET ISOLATED) -->
+<!-- CLEAN ROLE-BASED SETTINGS (SINGLE CLOUD CARD, OWNER-ONLY TOOLS) -->
 <section id="settings" class="panel">
   <button type="button" class="back" onclick="go('dashboard')">← Dashboard</button>
   <div class="section">⚙️ Settings</div>
   <div class="tabs" style="grid-template-columns:repeat(3,1fr)">
-    <button type="button" id="stGeneral" class="active" onclick="settingsTab('general')">General & Email</button>
-    <button type="button" id="stCloud" onclick="settingsTab('cloud')">☁️ Cloud Sync</button>
-    <button type="button" id="stBackup" onclick="settingsTab('backup')">💾 Backup & Reset</button>
+    <button type="button" id="stCloud" class="active" onclick="settingsTab('cloud')">☁️ Cloud Sign In</button>
+    <button type="button" id="stGeneral" class="owner-only" onclick="settingsTab('general')">🔐 Owner & Email</button>
+    <button type="button" id="stBackup" class="owner-only" onclick="settingsTab('backup')">💾 Backup & Reset</button>
   </div>
 
-  <div id="settingsGeneral">
-    <div class="card"><h3>📱 Install Mobile App</h3><p class="muted">Phone ki home screen par direct app icon banayein.</p><button type="button" class="install-btn" onclick="triggerInstallApp()">📲 Install App on Home Screen</button></div>
-    <div class="card owner-only"><h3>🔐 Owner Passcode</h3><div class="form"><input id="setNewPin" type="password" placeholder="Enter New Owner Passcode"><button type="button" class="primary" onclick="updateOwnerPin()">Update Passcode</button></div></div>
-    <div class="card owner-only">
-      <h3>📧 Email Reports & Monthly Auto-Reminder</h3>
-      <p class="muted">Email ID save karein taaki koi bhi CSV report email kar sakein. Har naye mahine app kholne par pichle mahine ki report ka prompt milega.</p>
+  <!-- 1. CLOUD SIGN IN (Supervisor & Owner) -->
+  <div id="settingsCloud">
+    <div class="card">
+      <h3>☁️ Cloud Sign In</h3>
+      <div id="cloudStatus" class="notice">Firebase connected. Sign in with your account to sync.</div>
+      <div class="form">
+        <input id="cloudFarmId" class="owner-only" placeholder="Farm ID (same on every phone)" value="himalyan-hydrogreens">
+        <input id="cloudEmail" type="email" placeholder="Cloud account email">
+        <input id="cloudPassword" type="password" placeholder="Cloud account password">
+        <div class="actions">
+          <button type="button" class="primary" onclick="cloudSignIn()">Sign In & Sync</button>
+          <button type="button" onclick="cloudSyncNow()">Sync Now</button>
+          <button type="button" onclick="cloudSignOut()">Sign Out</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="text-align:center">
+      <button type="button" class="install-btn" style="width:100%" onclick="triggerInstallApp()">📲 Install App on Home Screen</button>
+    </div>
+  </div>
+
+  <!-- 2. OWNER PASSCODE & EMAIL REPORTS (Owner Only) -->
+  <div id="settingsGeneral" class="hidden owner-only">
+    <div class="card">
+      <h3>🔐 Owner Passcode</h3>
+      <p class="muted">Default PIN: <b>2580</b>. Naya PIN set karke update karein.</p>
+      <div class="form">
+        <input id="setNewPin" type="password" inputmode="numeric" placeholder="Enter New Owner Passcode (min 4 digits)">
+        <button type="button" class="primary" onclick="updateOwnerPin()">Update Passcode</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>📧 Email Reports & Monthly Reminder</h3>
+      <p class="muted">Email ID save karein taaki koi bhi CSV report email kar sakein.</p>
       <div class="form">
         <input id="setReportEmail" type="email" placeholder="Enter Email ID (e.g. yourname@gmail.com)">
         <div class="actions">
           <button type="button" class="primary" onclick="saveReportEmail()">💾 Save Email ID</button>
-          <button type="button" onclick="sendMonthlyReportEmail()">📧 Send Monthly Report Now</button>
+          <button type="button" onclick="sendMonthlyReportEmail()">📧 Send Monthly Report</button>
           <button type="button" onclick="sendCSVByEmail('all')">📎 Email All-Data CSV</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="settingsCloud" class="hidden">
-    <div class="card"><h3>☁️ Cloud Sync</h3><div id="cloudStatus" class="notice">Firebase project is built in. Sign in to sync.</div><div class="form"><input id="cloudFarmId" placeholder="Farm ID (same on every phone)" value="himalyan-hydrogreens"><textarea id="cloudConfig" placeholder="Paste Firebase Web App config JSON here"></textarea><input id="cloudEmail" type="email" placeholder="Cloud account email"><input id="cloudPassword" type="password" placeholder="Cloud account password"><button type="button" class="primary" onclick="saveCloudConfig()">Save & Connect Cloud</button><button type="button" class="primary" onclick="cloudSignIn()">Sign In & Sync</button><button type="button" onclick="cloudSyncNow()">Sync Now</button><button type="button" onclick="cloudSignOut()">Cloud Sign Out</button></div></div>
-  </div>
-
-  <div id="settingsBackup" class="hidden">
+  <!-- 3. BACKUP & RESET (Owner Only — Single Clear App Data Button) -->
+  <div id="settingsBackup" class="hidden owner-only">
     <div class="card">
       <h3>💾 Local Backup & Import</h3>
-      <p class="muted">Purana JSON backup wapas restore karne ke liye Import Backup use karein. Import karte hi data Cloud par bhi sync ho jayega.</p>
+      <p class="muted">JSON backup export karein ya purana backup restore (import) karein.</p>
       <div class="actions">
         <button type="button" onclick="exportBackup()">📤 Export Backup (JSON)</button>
         <button type="button" class="primary" onclick="document.getElementById('backupFile2').click()">📥 Import Backup (JSON)</button>
@@ -409,16 +434,16 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
         <button type="button" onclick="downloadAll()">Download All CSV</button>
       </div>
     </div>
-    <div class="card owner-only" style="border: 2px solid #ef4444; background:#fff8f8">
-      <h3 style="color:#b91c1c;margin-top:0">⚠️ Clear App Data (Owner Only)</h3>
-      <p class="muted" style="color:#7f1d1d">Naya season shuru karne ya purani trial entries delete karne ke liye yahan se action lein. Pehle automatically pura database download hoga, uske baad hi cloud aur sabhi logged-in devices se data delete hoga.</p>
+    <div class="card" style="border: 2px solid #ef4444; background:#fff8f8">
+      <h3 style="color:#b91c1c;margin-top:0">⚠️ Clear App Data</h3>
+      <p class="muted" style="color:#7f1d1d">Pehle automatically backup download hoga, uske baad cloud aur sabhi logged-in devices se data delete hoga.</p>
       <button type="button" class="danger" style="width:100%;padding:12px;font-weight:bold" onclick="ownerBackupAndPurgeAll()">🗑️ Auto Backup & Clear App Data</button>
     </div>
   </div>
 </section>
 </main>
 
-<!-- MODAL: AVAILABLE PLANTS (TRANSPLANT BATCHES) -->
+<!-- MODALS -->
 <div id="availPlantsModal" class="modal-overlay hidden">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -430,7 +455,6 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
   </div>
 </div>
 
-<!-- MODAL: DIRECT SOWN CROPS -->
 <div id="directSownModal" class="modal-overlay hidden">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -442,7 +466,6 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
   </div>
 </div>
 
-<!-- MODAL: THIS MONTH HARVESTED -->
 <div id="monthHarvestModal" class="modal-overlay hidden">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -453,7 +476,6 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
   </div>
 </div>
 
-<!-- MODAL: HARVEST IN SEASON -->
 <div id="seasonHarvestModal" class="modal-overlay hidden">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -465,7 +487,6 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
   </div>
 </div>
 
-<!-- MODAL: LOG RAINING -->
 <div id="rainModal" class="modal-overlay hidden">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -499,12 +520,13 @@ button.danger{color:#b91c1c;background:#fef2f2;border-color:#fca5a5}
 'use strict';
 if('serviceWorker' in navigator){ navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>r.unregister())).catch(()=>{}); }
 
-const KEY='HHG_V19_DB', ROLEKEY='HHG_V19_ROLE', LAST_PURGE_KEY='HHG_LAST_PURGED_AT_V25';
+const KEY='HHG_V19_DB', ROLEKEY='HHG_V19_ROLE', PINKEY='HHG_OWNER_PIN', LAST_PURGE_KEY='HHG_LAST_PURGED_AT_V25';
 const IDB_NAME='HHG_PERMANENT_VAULT', IDB_STORE='farm_state';
 
 function safeGetStorage(k){try{return localStorage.getItem(k)||sessionStorage.getItem(k)}catch(e){return null}}
 function safeSetStorage(k,val){try{localStorage.setItem(k,val)}catch(e){}try{sessionStorage.setItem(k,val)}catch(e){}}
 function safeRemoveStorage(k){try{localStorage.removeItem(k)}catch(e){}try{sessionStorage.removeItem(k)}catch(e){}}
+function getSavedOwnerPin(){return safeGetStorage(PINKEY)||(db&&db.ownerPin)||'2580'}
 
 function openVault(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej('No IDB');const req=indexedDB.open(IDB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(IDB_STORE);req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)})}
 async function saveToVault(str){try{const idb=await openVault();idb.transaction(IDB_STORE,'readwrite').objectStore(IDB_STORE).put(str,KEY)}catch(e){}}
@@ -551,7 +573,7 @@ function triggerInstallApp(){
 }
 
 function emptyDB(){
-  return {version:27,ownerPin:'2580',reportEmail:'',lastMonthlyEmailSent:'',cropConfigs:Object.assign({},DEFAULT_CROP_FORMULAS),nursery:[],nurseryMortality:[],nurseryActivities:[],fieldTransplants:[],fieldHarvests:[],fieldActivities:[],hydroTransplants:[],hydroHarvests:[],hydroActivities:[],rainEvents:[],labour:[],labourProfiles:[],labourPayments:[],stock:[],water:[],harvestReports:[],finance:[],disease:[],gallery:[]};
+  return {version:28,ownerPin:'2580',reportEmail:'',lastMonthlyEmailSent:'',cropConfigs:Object.assign({},DEFAULT_CROP_FORMULAS),nursery:[],nurseryMortality:[],nurseryActivities:[],fieldTransplants:[],fieldHarvests:[],fieldActivities:[],hydroTransplants:[],hydroHarvests:[],hydroActivities:[],rainEvents:[],labour:[],labourProfiles:[],labourPayments:[],stock:[],water:[],harvestReports:[],finance:[],disease:[],gallery:[]};
 }
 
 function id(){return Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)}
@@ -569,8 +591,9 @@ async function load(){
     if(!raw){raw=await loadFromVault();if(raw)safeSetStorage(KEY,raw)}
     if(raw){
       db=Object.assign(emptyDB(),JSON.parse(raw));
-      db.version=27;
+      db.version=28;
       if(!db.cropConfigs)db.cropConfigs=Object.assign({},DEFAULT_CROP_FORMULAS);
+      if(safeGetStorage(PINKEY))db.ownerPin=safeGetStorage(PINKEY);
       SYNC_TABLES.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
       const s=JSON.stringify(db);safeSetStorage(KEY,s);saveToVault(s);
     }
@@ -581,9 +604,10 @@ function add(k,o){if(!db[k])db[k]=[];if(!o.id)o.id=id();o.createdAt=Date.now();o
 function update(k,o){const i=(db[k]||[]).findIndex(x=>String(x.id)===String(o.id));if(i<0)return false;o.updatedAt=Date.now();db[k][i]=o;persist();return true}
 
 function settingsTab(tab){
-  const map={general:'settingsGeneral',cloud:'settingsCloud',backup:'settingsBackup'};
+  if(role!=='owner'&&tab!=='cloud') tab='cloud';
+  const map={cloud:'settingsCloud',general:'settingsGeneral',backup:'settingsBackup'};
   Object.entries(map).forEach(([k,divId])=>{const el=document.getElementById(divId);if(el)el.classList.toggle('hidden',k!==tab)});
-  ['stGeneral','stCloud','stBackup'].forEach(bid=>{const b=document.getElementById(bid);if(b)b.classList.remove('active')});
+  ['stCloud','stGeneral','stBackup'].forEach(bid=>{const b=document.getElementById(bid);if(b)b.classList.remove('active')});
   const ab=document.getElementById('st'+tab[0].toUpperCase()+tab.slice(1));if(ab)ab.classList.add('active');
 }
 
@@ -616,6 +640,7 @@ function go(targetId,fromBackHistory=false){
     if((targetId==='finance'||targetId==='formulaMgr')&&role!=='owner'){toast('Owner only access');return}
     document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
     const target=document.getElementById(targetId);if(target){target.classList.add('active');currentPanelId=targetId}
+    if(targetId==='settings') settingsTab('cloud');
     const bNav=document.getElementById('bottom');
     if(bNav){bNav.classList.toggle('hidden',targetId==='login');document.querySelectorAll('#bottom button').forEach(btn=>btn.classList.toggle('active',(btn.getAttribute('onclick')||'').includes(`'${targetId}'`)))}
     if(!fromBackHistory){try{history.pushState({panel:targetId},'','#'+targetId)}catch(e){}}
@@ -636,21 +661,30 @@ window.addEventListener('popstate',()=>{
 
 function login(){
   try{
-    const r=v('loginRole')||'supervisor',pin=v('loginPin'),savedPin=(db&&db.ownerPin)?db.ownerPin:'2580';
-    if(r==='owner'&&pin!==savedPin){toast('Wrong Owner PIN (Default: 2580)');return}
+    const r=v('loginRole')||'supervisor',pin=v('loginPin'),savedPin=getSavedOwnerPin();
+    if(r==='owner'&&pin!==savedPin){toast('Wrong Owner PIN');return}
     role=r;safeSetStorage(ROLEKEY,r);const rb=document.getElementById('roleBadge');if(rb)rb.textContent='Role: '+r;
     try{history.replaceState({panel:'dashboard'},'','#dashboard')}catch(e){}
     go('dashboard',true);toast('Login successful');setTimeout(checkMonthlyReportPrompt,1200);
   }catch(err){alert('Login error: '+err.message)}
 }
 function logout(){role='';safeRemoveStorage(ROLEKEY);drawer(false);document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.getElementById('login').classList.add('active');document.getElementById('bottom').classList.add('hidden');document.getElementById('roleBadge').textContent='Not logged in';currentPanelId='login';try{history.replaceState({panel:'login'},'','#login')}catch(e){}}
-function updateOwnerPin(){if(role!=='owner')return toast('Owner only');const np=v('setNewPin');if(!np||np.length<4)return toast('Passcode must be at least 4 digits');db.ownerPin=np;persist();document.getElementById('setNewPin').value='';toast('Owner passcode updated')}
+
+function updateOwnerPin(){
+  if(role!=='owner')return toast('Owner only');
+  const np=v('setNewPin');
+  if(!np||np.length<4)return toast('Passcode must be at least 4 digits');
+  db.ownerPin=np;
+  safeSetStorage(PINKEY,np);
+  persist();
+  document.getElementById('setNewPin').value='';
+  toast('✓ Owner passcode updated!');
+}
 
 async function init(){
   try{
     await load();populate();
     const em=document.getElementById('setReportEmail');if(em&&db.reportEmail)em.value=db.reportEmail;
-    const cc=document.getElementById('cloudConfig');if(cc&&!cc.value)cc.value=JSON.stringify(getCloudConfig(),null,2);
     initCloud();
     document.querySelectorAll('input[type=date]').forEach(x=>x.value=today());
     const r=safeGetStorage(ROLEKEY);
@@ -840,7 +874,7 @@ function saveHydroActivityNew(){
   if(!add('hydroActivities',obj))return;toast('Hydroponic activity saved');render();
 }
 
-/* DASHBOARD MODALS (TABULAR) */
+/* DASHBOARD MODALS */
 function openAvailPlantsModal(){
   const cont=document.getElementById('availPlantsModalContent'), todayD=new Date(today());
   const batches=[...(db.fieldTransplants||[]),...(db.hydroTransplants||[])].filter(b=>b.method!=='direct'&&!b.cropOver).reverse();
@@ -903,10 +937,7 @@ function openSeasonHarvestModal(){
       const expCalc=b?calculateCropHarvest(b.crop||r.crop,Number(b.plants)||0,b.unitMode||'count'):calculateCropHarvest(r.crop||'',Number(r.plants)||0,'count');
       const expKg=expCalc.estKg||0;
       let diffHtml='-';
-      if(expKg>0){
-        const pct=((actualKg-expKg)/expKg)*100;
-        diffHtml=`<span class="${pct>=0?'pct-pos':'pct-neg'}">${pct>=0?'+':''}${pct.toFixed(1)}%</span>`;
-      }
+      if(expKg>0){const pct=((actualKg-expKg)/expKg)*100;diffHtml=`<span class="${pct>=0?'pct-pos':'pct-neg'}">${pct>=0?'+':''}${pct.toFixed(1)}%</span>`}
       h+=`<tr><td><b>${r.date}</b></td><td><b>${esc(r.crop)}</b><br><span class="muted">${esc(r.variety)}</span></td><td>${r.plants||0}</td><td>${age}</td><td>${esc(r.buyer||'-')}</td><td><b>${actualKg.toFixed(2)} kg</b></td><td>${expKg.toFixed(2)} kg</td><td>${diffHtml}</td></tr>`;
     });
     h+='</table>';cont.innerHTML=h;
@@ -1094,20 +1125,20 @@ function downloadNurseryLifecycleReport(){const s=db.nursery||[];const csv=[['Da
 function downloadCSV(k){const rows=db[k]||[];if(!rows.length)return toast('No data');const cols=[...new Set(rows.flatMap(x=>Object.keys(x)))],csv=[cols.join(','),...rows.map(x=>cols.map(c=>JSON.stringify(x[c]??'')).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`hhg-${k}-${today()}.csv`;a.click()}
 function downloadAll(){let rows=[];Object.entries(db).forEach(([k,vv])=>{if(Array.isArray(vv))vv.forEach(x=>rows.push({table:k,...x}))});const cols=[...new Set(rows.flatMap(x=>Object.keys(x)))],csv=[cols.join(','),...rows.map(x=>cols.map(c=>JSON.stringify(x[c]??'')).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`hhg-all-${today()}.csv`;a.click()}
 function exportBackup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=`hhg-backup-${today()}.json`;a.click()}
-function importBackup(f){if(!f)return;const r=new FileReader();r.onload=async()=>{try{const imp=JSON.parse(r.result);if(!confirm('Import this backup JSON?'))return;const kp=db.ownerPin||'2580',ke=db.reportEmail||'';db=Object.assign(emptyDB(),imp);if(!db.ownerPin)db.ownerPin=kp;if(!db.reportEmail)db.reportEmail=ke;SYNC_TABLES.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});persist();if(cloudReady)await cloudSyncNow();toast('✓ Backup imported & synced!');render()}catch(e){toast('Invalid JSON')}};r.readAsText(f)}
+function importBackup(f){if(!f)return;const r=new FileReader();r.onload=async()=>{try{const imp=JSON.parse(r.result);if(!confirm('Import this backup JSON?'))return;const kp=getSavedOwnerPin(),ke=db.reportEmail||'';db=Object.assign(emptyDB(),imp);db.ownerPin=kp;safeSetStorage(PINKEY,kp);if(!db.reportEmail)db.reportEmail=ke;SYNC_TABLES.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});persist();if(cloudReady)await cloudSyncNow();toast('✓ Backup imported & synced!');render()}catch(e){toast('Invalid JSON')}};r.readAsText(f)}
 function saveReportEmail(){const e=v('setReportEmail');if(!e||!e.includes('@'))return toast('Valid email dalein');db.reportEmail=e;persist();toast('Email saved!')}
-function sendCSVByEmail(t){const e=db.reportEmail||v('setReportEmail');if(!e){go('settings');return toast('Pehle Email save karein!')}if(t==='all')downloadAll();else downloadCSV(t);window.location.href=`mailto:${e}?subject=${encodeURIComponent('Himalyan Hydrogreens - '+t+' ('+today()+')')}&body=${encodeURIComponent('CSV report device par download ho chuka hai, kripya attach karein.')}`}
+function sendCSVByEmail(t){const e=db.reportEmail||v('setReportEmail');if(!e){go('settings');settingsTab('general');return toast('Pehle Email save karein!')}if(t==='all')downloadAll();else downloadCSV(t);window.location.href=`mailto:${e}?subject=${encodeURIComponent('Himalyan Hydrogreens - '+t+' ('+today()+')')}&body=${encodeURIComponent('CSV report device par download ho chuka hai, kripya attach karein.')}`}
 function getPreviousMonthKey(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)}
-function sendMonthlyReportEmail(tm){const e=db.reportEmail||v('setReportEmail');if(!e){go('settings');return toast('Pehle Email save karein!')}const m=tm||getPreviousMonthKey();downloadAll();db.lastMonthlyEmailSent=m;persist();window.location.href=`mailto:${e}?subject=${encodeURIComponent('Himalyan Hydrogreens Monthly Report '+m)}&body=${encodeURIComponent('Monthly CSV report downloaded, please attach.')}`}
+function sendMonthlyReportEmail(tm){const e=db.reportEmail||v('setReportEmail');if(!e){go('settings');settingsTab('general');return toast('Pehle Email save karein!')}const m=tm||getPreviousMonthKey();downloadAll();db.lastMonthlyEmailSent=m;persist();window.location.href=`mailto:${e}?subject=${encodeURIComponent('Himalyan Hydrogreens Monthly Report '+m)}&body=${encodeURIComponent('Monthly CSV report downloaded, please attach.')}`}
 function checkMonthlyReportPrompt(){if(role!=='owner'||!db.reportEmail)return;const pm=getPreviousMonthKey();if(db.lastMonthlyEmailSent!==pm&&confirm(`Naya mahina! Kya ${pm} ki Monthly Report email karein?`))sendMonthlyReportEmail(pm)}
 
 /* CLEAR APP DATA + CLOUD SYNC */
-async function clearLocalVaultAndStorage(kp,kc,pt){const ke=db.reportEmail||'';db=emptyDB();if(kp)db.ownerPin=kp;if(kc)db.cropConfigs=kc;db.reportEmail=ke;const raw=JSON.stringify(db);safeSetStorage(KEY,raw);safeRemoveStorage(CLOUD_PENDING_KEY);if(pt)safeSetStorage(LAST_PURGE_KEY,String(pt));await saveToVault(raw)}
+async function clearLocalVaultAndStorage(kp,kc,pt){const ke=db.reportEmail||'';db=emptyDB();if(kp){db.ownerPin=kp;safeSetStorage(PINKEY,kp)}if(kc)db.cropConfigs=kc;db.reportEmail=ke;const raw=JSON.stringify(db);safeSetStorage(KEY,raw);safeRemoveStorage(CLOUD_PENDING_KEY);if(pt)safeSetStorage(LAST_PURGE_KEY,String(pt));await saveToVault(raw)}
 async function ownerBackupAndPurgeAll(){
   if(role!=='owner')return toast('Owner only');exportBackup();toast('Backup JSON downloaded!');
-  if(prompt('Clear App Data ke liye Owner PIN dalein:')!==db.ownerPin)return alert('Galat PIN!');
+  if(prompt('Clear App Data ke liye Owner PIN dalein:')!==getSavedOwnerPin())return alert('Galat PIN!');
   if(!confirm('Saara app data Cloud aur sabhi logged-in devices se clear karein?'))return;
-  const kp=db.ownerPin,kc=db.cropConfigs||DEFAULT_CROP_FORMULAS,pt=Date.now();
+  const kp=getSavedOwnerPin(),kc=db.cropConfigs||DEFAULT_CROP_FORMULAS,pt=Date.now();
   if(cloudReady&&cloudFs&&cloudUser){
     try{
       const fr=cloudFs.collection('farms').doc(getFarmId()),base=fr.collection('tables');
@@ -1120,25 +1151,23 @@ async function ownerBackupAndPurgeAll(){
 
 let cloudApp=null,cloudAuth=null,cloudFs=null,cloudUser=null,cloudReady=false,cloudSyncBusy=false,unsubscribers=[];
 const BUILT_IN_FIREBASE_CONFIG={apiKey:'AIzaSyADFH9kRt7A6MvmwSHerGUpHiHMKtiillY',authDomain:'himalyan-hydrogreens.firebaseapp.com',projectId:'himalayan-hydrogreens',storageBucket:'himalayan-hydrogreens.firebasestorage.app',messagingSenderId:'431386991689',appId:'1:431386991689:web:c90cb47f6c252757def398'};
-const CLOUD_CONFIG_KEY='HHG_FIREBASE_CONFIG_V20',CLOUD_FARM_KEY='HHG_FIREBASE_FARM_V20',CLOUD_PENDING_KEY='HHG_CLOUD_PENDING_V20';
-function getCloudConfig(){try{return JSON.parse(safeGetStorage(CLOUD_CONFIG_KEY)||'null')||BUILT_IN_FIREBASE_CONFIG}catch(e){return BUILT_IN_FIREBASE_CONFIG}}
-function getFarmId(){return safeGetStorage(CLOUD_FARM_KEY)||'himalyan-hydrogreens'}
+const CLOUD_FARM_KEY='HHG_FIREBASE_FARM_V20',CLOUD_PENDING_KEY='HHG_CLOUD_PENDING_V20';
+function getFarmId(){return v('cloudFarmId')||safeGetStorage(CLOUD_FARM_KEY)||'himalyan-hydrogreens'}
 function setCloudStatus(msg,ok=false){const el=document.getElementById('cloudStatus');if(el){el.textContent=msg;el.className=ok?'notice':'warn'}}
 function queueCloudPush(){safeSetStorage(CLOUD_PENDING_KEY,'1');if(cloudReady&&!cloudSyncBusy)setTimeout(cloudSyncNow,300)}
-async function checkAndApplyRemotePurge(){if(!cloudFs||!cloudUser)return false;try{const s=await cloudFs.collection('farms').doc(getFarmId()).collection('meta').doc('system').get();if(!s.exists)return false;const rt=Number(s.data().lastPurgedAt||0),lt=Number(safeGetStorage(LAST_PURGE_KEY)||0);if(rt>lt){await clearLocalVaultAndStorage(db.ownerPin||'2580',db.cropConfigs||DEFAULT_CROP_FORMULAS,rt);render();toast('Device auto-cleared after Owner reset!');return true}}catch(e){}return false}
+async function checkAndApplyRemotePurge(){if(!cloudFs||!cloudUser)return false;try{const s=await cloudFs.collection('farms').doc(getFarmId()).collection('meta').doc('system').get();if(!s.exists)return false;const rt=Number(s.data().lastPurgedAt||0),lt=Number(safeGetStorage(LAST_PURGE_KEY)||0);if(rt>lt){await clearLocalVaultAndStorage(getSavedOwnerPin(),db.cropConfigs||DEFAULT_CROP_FORMULAS,rt);render();toast('Device auto-cleared after Owner reset!');return true}}catch(e){}return false}
 function startRealtimeListeners(){
   unsubscribers.forEach(u=>{try{u()}catch(e){}});unsubscribers=[];if(!cloudFs||!cloudUser)return;
   const fr=cloudFs.collection('farms').doc(getFarmId());
-  try{unsubscribers.push(fr.collection('meta').doc('system').onSnapshot(async s=>{if(!s.exists)return;const rt=Number(s.data().lastPurgedAt||0),lt=Number(safeGetStorage(LAST_PURGE_KEY)||0);if(rt>lt){await clearLocalVaultAndStorage(db.ownerPin||'2580',db.cropConfigs||DEFAULT_CROP_FORMULAS,rt);render();toast('Device reset!')}}))}catch(e){}
+  try{unsubscribers.push(fr.collection('meta').doc('system').onSnapshot(async s=>{if(!s.exists)return;const rt=Number(s.data().lastPurgedAt||0),lt=Number(safeGetStorage(LAST_PURGE_KEY)||0);if(rt>lt){await clearLocalVaultAndStorage(getSavedOwnerPin(),db.cropConfigs||DEFAULT_CROP_FORMULAS,rt);render();toast('Device reset!')}}))}catch(e){}
   const base=fr.collection('tables');
   SYNC_TABLES.forEach(t=>{try{unsubscribers.push(base.doc(t).collection('records').onSnapshot(snap=>{if(snap.empty&&(!db[t]||!db[t].length))return;let ch=false;const m=new Map((db[t]||[]).map(x=>[String(x.id),x]));snap.docChanges().forEach(c=>{const d=c.doc.data();if(c.type==='removed'){if(m.has(String(d.id))){m.delete(String(d.id));ch=true}}else{const cur=m.get(String(d.id));if(!cur||Number(d._updatedAt||0)>=Number(cur._updatedAt||cur.updatedAt||0)){m.set(String(d.id),d);ch=true}}});if(ch){db[t]=Array.from(m.values());const s=JSON.stringify(db);saveToVault(s);safeSetStorage(KEY,s);render()}}))}catch(e){}});
 }
-function initCloud(){const cfg=getCloudConfig();if(!cfg||!window.firebase)return false;try{cloudApp=firebase.apps.length?firebase.app():firebase.initializeApp(cfg);cloudAuth=firebase.auth();cloudFs=firebase.firestore();cloudFs.enablePersistence({synchronizeTabs:true}).catch(()=>{});cloudAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});cloudAuth.onAuthStateChanged(async u=>{cloudUser=u||null;cloudReady=!!u;window.cloudReady=!!u;if(u){setCloudStatus('Cloud connected: '+u.email,true);startRealtimeListeners();await cloudPullMerge();if(safeGetStorage(CLOUD_PENDING_KEY))await cloudSyncNow()}else{unsubscribers.forEach(un=>{try{un()}catch(e){}});unsubscribers=[];setCloudStatus('Sign in to sync.')}});return true}catch(e){return false}}
-async function cloudSignIn(){if(!cloudAuth)initCloud();const em=v('cloudEmail'),pw=v('cloudPassword');if(!em||!pw)return toast('Email & password required');try{await cloudAuth.signInWithEmailAndPassword(em,pw);toast('Signed in!')}catch(e){toast('Failed: '+e.message)}}
+function initCloud(){if(!window.firebase)return false;try{cloudApp=firebase.apps.length?firebase.app():firebase.initializeApp(BUILT_IN_FIREBASE_CONFIG);cloudAuth=firebase.auth();cloudFs=firebase.firestore();cloudFs.enablePersistence({synchronizeTabs:true}).catch(()=>{});cloudAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});cloudAuth.onAuthStateChanged(async u=>{cloudUser=u||null;cloudReady=!!u;window.cloudReady=!!u;if(u){setCloudStatus('Cloud connected: '+u.email,true);startRealtimeListeners();await cloudPullMerge();if(safeGetStorage(CLOUD_PENDING_KEY))await cloudSyncNow()}else{unsubscribers.forEach(un=>{try{un()}catch(e){}});unsubscribers=[];setCloudStatus('Sign in to sync.')}});return true}catch(e){return false}}
+async function cloudSignIn(){if(!cloudAuth)initCloud();const em=v('cloudEmail'),pw=v('cloudPassword');if(!em||!pw)return toast('Email & password required');try{safeSetStorage(CLOUD_FARM_KEY,getFarmId());await cloudAuth.signInWithEmailAndPassword(em,pw);toast('Signed in!')}catch(e){toast('Failed: '+e.message)}}
 async function cloudSignOut(){try{unsubscribers.forEach(u=>{try{u()}catch(e){}});unsubscribers=[];if(cloudAuth)await cloudAuth.signOut();cloudReady=false;window.cloudReady=false;cloudUser=null;toast('Signed out')}catch(e){}}
 async function cloudPullMerge(){if(!cloudUser||!cloudFs)return false;try{if(await checkAndApplyRemotePurge())return true;const base=cloudFs.collection('farms').doc(getFarmId()).collection('tables');for(const t of SYNC_TABLES){const snap=await base.doc(t).collection('records').get();const m=new Map((db[t]||[]).map(x=>[String(x.id),x]));snap.docs.forEach(doc=>{const x=doc.data();if(x.id&&(!m.has(String(x.id))||Number(x._updatedAt||x.updatedAt||0)>Number(m.get(String(x.id))._updatedAt||m.get(String(x.id)).updatedAt||0)))m.set(String(x.id),x)});db[t]=Array.from(m.values())}const s=JSON.stringify(db);saveToVault(s);safeSetStorage(KEY,s);render();return true}catch(e){return false}}
 async function cloudSyncNow(){if(cloudSyncBusy||!cloudUser||!cloudFs)return false;cloudSyncBusy=true;try{const base=cloudFs.collection('farms').doc(getFarmId()).collection('tables');for(const t of SYNC_TABLES){const rows=db[t]||[];for(let i=0;i<rows.length;i+=400){const b=cloudFs.batch();rows.slice(i,i+400).forEach(r=>b.set(base.doc(t).collection('records').doc(String(r.id)),{...r,_table:t,_farmId:getFarmId(),_updatedAt:Number(r.updatedAt||Date.now()),_ownerUid:cloudUser.uid},{merge:true}));await b.commit()}}safeRemoveStorage(CLOUD_PENDING_KEY);setCloudStatus('Synced • '+new Date().toLocaleTimeString(),true);return true}catch(e){return false}finally{cloudSyncBusy=false}}
 window.addEventListener('online',()=>{if(cloudReady)cloudSyncNow()});
-function saveCloudConfig(){try{const raw=v('cloudConfig').trim(),cfg=raw?JSON.parse(raw):BUILT_IN_FIREBASE_CONFIG;if(!cfg.apiKey||!cfg.projectId)return toast('Invalid config');safeSetStorage(CLOUD_CONFIG_KEY,JSON.stringify(cfg));safeSetStorage(CLOUD_FARM_KEY,v('cloudFarmId')||'himalyan-hydrogreens');initCloud();toast('Saved!')}catch(e){toast('Invalid JSON')}}
 window.addEventListener('DOMContentLoaded',init);
 </script><script src="app.js"></script></body></html>
